@@ -63,7 +63,7 @@ export const load: PageServerLoad = async ({ url, locals }) => {
 		locals.supabase
 			.from('provider_services')
 			.select(
-				'id, provider_id, category_id, title, store_location, description, base_fee, coverage_area'
+				'id, provider_id, category_id, title, store_location, description, base_fee, pricing_type, price_unit, coverage_area'
 			)
 			.eq('is_active', true)
 			.order('created_at', { ascending: false }),

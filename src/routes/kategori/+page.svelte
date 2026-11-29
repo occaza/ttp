@@ -215,7 +215,8 @@
 												<div class="text-left sm:text-right">
 													<span class="block text-[11px] text-muted-foreground">Tarif dasar</span>
 													<span class="text-sm font-extrabold text-primary tabular-nums">
-														Rp {Number(svc.base_fee).toLocaleString('id-ID')}
+														Rp {Number(svc.base_fee).toLocaleString('id-ID')}/{svc.price_unit ??
+															'pesanan'}
 													</span>
 												</div>
 

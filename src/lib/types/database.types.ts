@@ -112,6 +112,8 @@ export interface Database {
 					description: string | null;
 					store_location: string | null;
 					base_fee: number;
+					pricing_type: string;
+					price_unit: string;
 					coverage_area: string;
 					is_active: boolean;
 					created_at: string;
@@ -125,6 +127,8 @@ export interface Database {
 					description?: string | null;
 					store_location?: string | null;
 					base_fee?: number;
+					pricing_type?: string;
+					price_unit?: string;
 					coverage_area?: string;
 					is_active?: boolean;
 					created_at?: string;
@@ -138,6 +142,8 @@ export interface Database {
 					description?: string | null;
 					store_location?: string | null;
 					base_fee?: number;
+					pricing_type?: string;
+					price_unit?: string;
 					coverage_area?: string;
 					is_active?: boolean;
 					created_at?: string;

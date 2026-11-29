@@ -54,8 +54,21 @@
 	let serviceStoreLocation = $state('');
 	let serviceDescription = $state('');
 	let serviceBaseFee = $state(8000);
+	let servicePricingType = $state<'flat' | 'per_hour' | 'per_location' | 'per_km'>('flat');
+	let servicePriceUnit = $state('pesanan');
 	let serviceCoverage = $state('Gatak, Gawok, Trangsan, Mayang');
 	let serviceIsActive = $state(true);
+
+	const pricingTypeOptions: {
+		value: 'flat' | 'per_hour' | 'per_location' | 'per_km';
+		label: string;
+		defaultUnit: string;
+	}[] = [
+		{ value: 'flat', label: 'Tarif tetap', defaultUnit: 'pesanan' },
+		{ value: 'per_hour', label: 'Per jam', defaultUnit: 'jam' },
+		{ value: 'per_location', label: 'Per lokasi', defaultUnit: 'lokasi' },
+		{ value: 'per_km', label: 'Per kilometer', defaultUnit: 'km' }
+	];
 
 	function openAddServiceModal() {
 		editingService = null;
@@ -66,6 +79,8 @@
 		serviceStoreLocation = '';
 		serviceDescription = '';
 		serviceBaseFee = 8000;
+		servicePricingType = 'flat';
+		servicePriceUnit = 'pesanan';
 		serviceCoverage = data.providerProfile?.coverage_area || 'Gatak, Gawok, Trangsan, Mayang';
 		serviceIsActive = true;
 		isServiceModalOpen = true;
@@ -80,6 +95,9 @@
 		serviceStoreLocation = s.store_location || '';
 		serviceDescription = s.description || '';
 		serviceBaseFee = Number(s.base_fee);
+		servicePricingType =
+			(s.pricing_type as 'flat' | 'per_hour' | 'per_location' | 'per_km') ?? 'flat';
+		servicePriceUnit = s.price_unit ?? 'pesanan';
 		serviceCoverage = s.coverage_area;
 		serviceIsActive = s.is_active;
 		isServiceModalOpen = true;
@@ -614,9 +632,10 @@
 										{/if}
 
 										<div class="flex items-baseline gap-1.5 border-t border-border/50 pt-2">
-											<span class="text-xs text-muted-foreground">Tarif Flat:</span>
+											<span class="text-xs text-muted-foreground">Tarif:</span>
 											<span class="text-sm font-bold text-primary tabular-nums">
-												Rp {Number(service.base_fee).toLocaleString('id-ID')}
+												Rp {Number(service.base_fee).toLocaleString('id-ID')}/{service.price_unit ??
+													'pesanan'}
 											</span>
 										</div>
 
@@ -967,20 +986,56 @@
 				/>
 			</div>
 
-			<div class="space-y-1">
-				<Label for="store_location" class="text-xs font-semibold">Lokasi Toko / Titik Awal</Label>
-				<Input
-					id="store_location"
-					name="store_location"
-					bind:value={serviceStoreLocation}
-					placeholder="Contoh: Jl. Inaja Dulu No. 5"
-					class="h-10 text-base sm:h-9 sm:text-xs"
-				/>
+			{#if servicePricingType === 'flat' && categoryMap
+					.get(categoryId)
+					?.toLowerCase()
+					.includes('tipin')}
+				<div class="space-y-1">
+					<Label for="store_location" class="text-xs font-semibold">Lokasi Toko</Label>
+					<Input
+						id="store_location"
+						name="store_location"
+						bind:value={serviceStoreLocation}
+						placeholder="Contoh: Jl. Inaja Dulu No. 5"
+						class="h-10 text-base sm:h-9 sm:text-xs"
+					/>
+				</div>
+			{:else}
+				<input type="hidden" name="store_location" value={serviceStoreLocation} />
+			{/if}
+
+			<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+				<div class="space-y-1">
+					<Label for="pricing_type" class="text-xs font-semibold">Tipe Harga</Label>
+					<Select
+						id="pricing_type"
+						name="pricing_type"
+						bind:value={servicePricingType}
+						onchange={() => {
+							const opt = pricingTypeOptions.find((o) => o.value === servicePricingType);
+							if (opt) servicePriceUnit = opt.defaultUnit;
+						}}
+						options={pricingTypeOptions.map((o) => ({ value: o.value, label: o.label }))}
+					/>
+				</div>
+
+				<div class="space-y-1">
+					<Label for="price_unit" class="text-xs font-semibold">Satuan</Label>
+					<Input
+						id="price_unit"
+						name="price_unit"
+						bind:value={servicePriceUnit}
+						placeholder="pesanan / jam / lokasi / km"
+						class="h-10 text-base sm:h-9 sm:text-xs"
+					/>
+				</div>
 			</div>
 
 			<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
 				<div class="space-y-1">
-					<Label for="base_fee" class="text-xs font-semibold">Tarif Dasar Jastip (Rp)</Label>
+					<Label for="base_fee" class="text-xs font-semibold">
+						Tarif (Rp/{servicePriceUnit})
+					</Label>
 					<Input
 						id="base_fee"
 						name="base_fee"

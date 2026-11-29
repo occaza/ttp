@@ -95,9 +95,22 @@
 	let serviceTitle = $state('');
 	let serviceStoreLocation = $state('');
 	let serviceBaseFee = $state(8000);
+	let servicePricingType = $state<'flat' | 'per_hour' | 'per_location' | 'per_km'>('flat');
+	let servicePriceUnit = $state('pesanan');
 	let serviceCoverageArea = $state('Gatak, Kartasura & Sekitarnya');
 	let serviceDescription = $state('');
 	let serviceIsActive = $state(true);
+
+	const pricingTypeOptions: {
+		value: 'flat' | 'per_hour' | 'per_location' | 'per_km';
+		label: string;
+		defaultUnit: string;
+	}[] = [
+		{ value: 'flat', label: 'Tarif tetap', defaultUnit: 'pesanan' },
+		{ value: 'per_hour', label: 'Per jam', defaultUnit: 'jam' },
+		{ value: 'per_location', label: 'Per lokasi', defaultUnit: 'lokasi' },
+		{ value: 'per_km', label: 'Per kilometer', defaultUnit: 'km' }
+	];
 
 	const categoryNameMap = $derived(new Map(data.categories.map((c) => [c.id, c.name])));
 	const filteredAdminServices = $derived(
@@ -115,6 +128,8 @@
 		serviceTitle = '';
 		serviceStoreLocation = '';
 		serviceBaseFee = 8000;
+		servicePricingType = 'flat';
+		servicePriceUnit = 'pesanan';
 		serviceCoverageArea = 'Gatak, Kartasura & Sekitarnya';
 		serviceDescription = '';
 		serviceIsActive = true;
@@ -128,6 +143,9 @@
 		serviceTitle = svc.title;
 		serviceStoreLocation = svc.store_location ?? '';
 		serviceBaseFee = Number(svc.base_fee);
+		servicePricingType =
+			(svc.pricing_type as 'flat' | 'per_hour' | 'per_location' | 'per_km') ?? 'flat';
+		servicePriceUnit = svc.price_unit ?? 'pesanan';
 		serviceCoverageArea = svc.coverage_area;
 		serviceDescription = svc.description ?? '';
 		serviceIsActive = svc.is_active;
@@ -1429,7 +1447,8 @@
 												<Badge variant="secondary" class="text-[10px]">Non-Aktif</Badge>
 											{/if}
 											<span class="text-xs font-bold text-primary tabular-nums">
-												Rp {Number(svc.base_fee).toLocaleString('id-ID')}
+												Rp {Number(svc.base_fee).toLocaleString('id-ID')}/{svc.price_unit ??
+													'pesanan'}
 											</span>
 										</div>
 
@@ -2894,7 +2913,7 @@
 				{editingService ? 'Edit Layanan' : 'Tambah Layanan Baru'}
 			</Dialog.Title>
 			<Dialog.Description class="text-xs text-muted-foreground">
-				Masukkan nama layanan, lokasi toko atau titik awal, dan kategori tujuan.
+				Atur nama, kategori, tipe harga, dan detail layanan.
 			</Dialog.Description>
 		</Dialog.Header>
 
@@ -2941,7 +2960,25 @@
 				</div>
 
 				<div class="space-y-1.5">
-					<Label for="svc-fee" class="text-xs font-semibold">Tarif Dasar (Rp)</Label>
+					<Label for="svc-pricing-type" class="text-xs font-semibold">Tipe Harga</Label>
+					<Select
+						id="svc-pricing-type"
+						name="pricing_type"
+						bind:value={servicePricingType}
+						onchange={() => {
+							const opt = pricingTypeOptions.find((o) => o.value === servicePricingType);
+							if (opt) servicePriceUnit = opt.defaultUnit;
+						}}
+						options={pricingTypeOptions.map((o) => ({ value: o.value, label: o.label }))}
+					/>
+				</div>
+			</div>
+
+			<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+				<div class="space-y-1.5">
+					<Label for="svc-fee" class="text-xs font-semibold">
+						Tarif (Rp/{servicePriceUnit})
+					</Label>
 					<Input
 						id="svc-fee"
 						type="number"
@@ -2953,20 +2990,36 @@
 						class="text-xs font-bold tabular-nums"
 					/>
 				</div>
+
+				<div class="space-y-1.5">
+					<Label for="svc-price-unit" class="text-xs font-semibold">Satuan</Label>
+					<Input
+						id="svc-price-unit"
+						name="price_unit"
+						bind:value={servicePriceUnit}
+						placeholder="pesanan / jam / lokasi / km"
+						class="text-xs"
+					/>
+				</div>
 			</div>
 
-			<div class="space-y-1.5">
-				<Label for="svc-store-location" class="text-xs font-semibold">
-					Lokasi Toko / Titik Awal
-				</Label>
-				<Input
-					id="svc-store-location"
-					name="store_location"
-					bind:value={serviceStoreLocation}
-					placeholder="Contoh: Jl. Inaja Dulu No. 5"
-					class="text-xs"
-				/>
-			</div>
+			{#if servicePricingType === 'flat' && categoryNameMap
+					.get(serviceCategoryId)
+					?.toLowerCase()
+					.includes('tipin')}
+				<div class="space-y-1.5">
+					<Label for="svc-store-location" class="text-xs font-semibold">Lokasi Toko</Label>
+					<Input
+						id="svc-store-location"
+						name="store_location"
+						bind:value={serviceStoreLocation}
+						placeholder="Contoh: Jl. Inaja Dulu No. 5"
+						class="text-xs"
+					/>
+				</div>
+			{:else}
+				<input type="hidden" name="store_location" value={serviceStoreLocation} />
+			{/if}
 
 			<div class="space-y-1.5">
 				<Label for="svc-coverage" class="text-xs font-semibold">Area Jangkauan</Label>

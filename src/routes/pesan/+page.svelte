@@ -73,7 +73,7 @@
 	const serviceOptions = $derived([
 		...servicesInCategory.map((svc) => ({
 			value: svc.id,
-			label: `${svc.title} (Rp ${Number(svc.base_fee).toLocaleString('id-ID')})`
+			label: `${svc.title} (Rp ${Number(svc.base_fee).toLocaleString('id-ID')}/${svc.price_unit ?? 'pesanan'})`
 		})),
 		{ value: 'custom', label: 'Tulis tempat atau kebutuhan sendiri' }
 	]);
@@ -513,7 +513,9 @@
 					<div class="flex items-center justify-between">
 						<dt class="text-muted-foreground">Tarif Layanan</dt>
 						<dd class="font-semibold text-foreground tabular-nums">
-							Rp {baseServiceFee.toLocaleString('id-ID')}
+							Rp {baseServiceFee.toLocaleString('id-ID')}{activeService
+								? `/${activeService.price_unit ?? 'pesanan'}`
+								: ''}
 						</dd>
 					</div>
 

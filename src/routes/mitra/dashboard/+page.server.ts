@@ -93,6 +93,8 @@ export const actions: Actions = {
 		const store_location = formData.get('store_location') || '';
 		const description = formData.get('description') || '';
 		const base_fee = formData.get('base_fee');
+		const pricing_type = formData.get('pricing_type') || 'flat';
+		const price_unit = formData.get('price_unit') || 'pesanan';
 		const coverage_area = formData.get('coverage_area') || 'Gatak dan sekitarnya';
 		const is_active = formData.get('is_active') === 'on' || formData.get('is_active') === 'true';
 
@@ -103,6 +105,8 @@ export const actions: Actions = {
 			store_location,
 			description,
 			base_fee,
+			pricing_type,
+			price_unit,
 			coverage_area,
 			is_active
 		});
@@ -123,6 +127,8 @@ export const actions: Actions = {
 						store_location: parsed.data.store_location || null,
 						description: parsed.data.description || null,
 						base_fee: parsed.data.base_fee,
+						pricing_type: parsed.data.pricing_type,
+						price_unit: parsed.data.price_unit,
 						coverage_area: parsed.data.coverage_area,
 						is_active: parsed.data.is_active,
 						updated_at: new Date().toISOString()
@@ -142,6 +148,8 @@ export const actions: Actions = {
 					store_location: parsed.data.store_location || null,
 					description: parsed.data.description || null,
 					base_fee: parsed.data.base_fee,
+					pricing_type: parsed.data.pricing_type,
+					price_unit: parsed.data.price_unit,
 					coverage_area: parsed.data.coverage_area,
 					is_active: parsed.data.is_active
 				});

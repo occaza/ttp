@@ -242,9 +242,9 @@
 						class="flex shrink-0 items-center justify-between gap-5 border-t border-border/60 pt-3 sm:border-t-0 sm:pt-0"
 					>
 						<div class="sm:text-right">
-							<span class="block text-[11px] text-muted-foreground">Tarif dasar</span>
+							<span class="block text-[11px] text-muted-foreground">Mulai dari</span>
 							<span class="text-base font-extrabold text-primary tabular-nums">
-								Rp {Number(s.base_fee).toLocaleString('id-ID')}
+								Rp {Number(s.base_fee).toLocaleString('id-ID')}/{s.price_unit ?? 'pesanan'}
 							</span>
 						</div>
 

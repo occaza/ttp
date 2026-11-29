@@ -159,8 +159,14 @@ export const providerServiceSchema = z.object({
 		.or(z.literal('')),
 	base_fee: z.coerce
 		.number()
-		.min(1000, { message: 'Tarif dasar jastip minimal Rp 1.000' })
-		.max(1000000, { message: 'Tarif dasar maksimal Rp 1.000.000' }),
+		.min(1000, { message: 'Tarif minimal Rp 1.000' })
+		.max(1000000, { message: 'Tarif maksimal Rp 1.000.000' }),
+	pricing_type: z.enum(['flat', 'per_hour', 'per_location', 'per_km']).default('flat'),
+	price_unit: z
+		.string()
+		.trim()
+		.max(50, { message: 'Satuan maksimal 50 karakter' })
+		.default('pesanan'),
 	coverage_area: z
 		.string()
 		.trim()

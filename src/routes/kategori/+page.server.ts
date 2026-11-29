@@ -9,7 +9,9 @@ export const load: PageServerLoad = async ({ locals }) => {
 			.order('sort_order', { ascending: true }),
 		locals.supabase
 			.from('provider_services')
-			.select('id, category_id, title, store_location, base_fee, coverage_area')
+			.select(
+				'id, category_id, title, store_location, base_fee, pricing_type, price_unit, coverage_area'
+			)
 			.eq('is_active', true)
 			.order('created_at', { ascending: false })
 	]);
@@ -21,6 +23,8 @@ export const load: PageServerLoad = async ({ locals }) => {
 			title: string;
 			store_location: string | null;
 			base_fee: number;
+			pricing_type: string;
+			price_unit: string;
 			coverage_area: string;
 		}>
 	> = {};
@@ -34,6 +38,8 @@ export const load: PageServerLoad = async ({ locals }) => {
 			title: svc.title,
 			store_location: svc.store_location ?? null,
 			base_fee: svc.base_fee,
+			pricing_type: svc.pricing_type ?? 'flat',
+			price_unit: svc.price_unit ?? 'pesanan',
 			coverage_area: svc.coverage_area
 		});
 	}
