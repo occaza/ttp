@@ -90,6 +90,7 @@ export const actions: Actions = {
 		const id = typeof rawId === 'string' && rawId.length > 0 ? rawId : undefined;
 		const category_id = formData.get('category_id');
 		const title = formData.get('title');
+		const store_location = formData.get('store_location') || '';
 		const description = formData.get('description') || '';
 		const base_fee = formData.get('base_fee');
 		const coverage_area = formData.get('coverage_area') || 'Gatak dan sekitarnya';
@@ -99,6 +100,7 @@ export const actions: Actions = {
 			id,
 			category_id,
 			title,
+			store_location,
 			description,
 			base_fee,
 			coverage_area,
@@ -118,6 +120,7 @@ export const actions: Actions = {
 					.update({
 						category_id: parsed.data.category_id,
 						title: parsed.data.title,
+						store_location: parsed.data.store_location || null,
 						description: parsed.data.description || null,
 						base_fee: parsed.data.base_fee,
 						coverage_area: parsed.data.coverage_area,
@@ -136,6 +139,7 @@ export const actions: Actions = {
 					provider_id: auth.user.id,
 					category_id: parsed.data.category_id,
 					title: parsed.data.title,
+					store_location: parsed.data.store_location || null,
 					description: parsed.data.description || null,
 					base_fee: parsed.data.base_fee,
 					coverage_area: parsed.data.coverage_area,

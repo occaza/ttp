@@ -1,5 +1,6 @@
 import type { Actions, PageServerLoad } from './$types';
-import { requireRole, categorySchema } from '#lib/server/auth.js';
+import { requireRole, categorySchema, providerServiceSchema } from '#lib/server/auth.js';
+import { getOrCreateProviderProfile } from '#lib/server/provider.js';
 import { fail } from '@sveltejs/kit';
 import type { OrderStatus, UserRole } from '#lib/types/database.types.js';
 import { getPlatformSettings, updatePlatformSettings } from '#lib/server/settings.js';
@@ -38,12 +39,13 @@ export const load: PageServerLoad = async ({ locals }) => {
 	// Server-side strict authorization: only admin/owner
 	const auth = requireRole(locals, ['admin']);
 
-	// 1. Fetch categories
-	const { data: categories } = await locals.supabase
-		.from('service_categories')
-		.select('*')
-		.order('sort_order', { ascending: true });
+	// 1. Fetch categories & services
+	const [{ data: categories }, { data: servicesData }] = await Promise.all([
+		locals.supabase.from('service_categories').select('*').order('sort_order', { ascending: true }),
+		locals.supabase.from('provider_services').select('*').order('created_at', { ascending: false })
+	]);
 	const resolvedCategories = categories ?? [];
+	const resolvedServices = servicesData ?? [];
 
 	// 2. Fetch platform settings
 	const settings = await getPlatformSettings(locals.supabase);
@@ -105,6 +107,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 		profile: auth.profile,
 		role: auth.role,
 		categories: resolvedCategories,
+		services: resolvedServices,
 		settings,
 		orders,
 		payments,
@@ -268,6 +271,179 @@ export const actions: Actions = {
 		});
 
 		return { success: true, message: 'Kategori berhasil dihapus.' };
+	},
+
+	saveService: async ({ request, locals }) => {
+		const auth = requireRole(locals, ['admin']);
+		const formData = await request.formData();
+
+		const rawId = formData.get('id');
+		const id = typeof rawId === 'string' && rawId.length > 0 ? rawId : undefined;
+		const category_id = formData.get('category_id');
+		const rawProviderId = formData.get('provider_id');
+		const title = formData.get('title');
+		const store_location = formData.get('store_location') || '';
+		const description = formData.get('description') || '';
+		const base_fee = formData.get('base_fee');
+		const coverage_area = formData.get('coverage_area') || 'Gatak dan sekitarnya';
+		const is_active = formData.get('is_active') === 'on' || formData.get('is_active') === 'true';
+
+		const parsed = providerServiceSchema.safeParse({
+			id,
+			category_id,
+			title,
+			store_location,
+			description,
+			base_fee,
+			coverage_area,
+			is_active
+		});
+
+		if (!parsed.success) {
+			const firstError =
+				Object.values(parsed.error.flatten().fieldErrors)[0]?.[0] || 'Data layanan tidak valid';
+			return fail(400, { error: firstError });
+		}
+
+		let providerId =
+			typeof rawProviderId === 'string' && rawProviderId.trim().length > 0
+				? rawProviderId.trim()
+				: '';
+
+		if (!providerId) {
+			const { data: existingProvider } = await locals.supabase
+				.from('provider_profiles')
+				.select('id')
+				.eq('is_active', true)
+				.order('created_at', { ascending: true })
+				.limit(1)
+				.maybeSingle();
+
+			if (existingProvider?.id) {
+				providerId = existingProvider.id;
+			} else {
+				const createdProvider = await getOrCreateProviderProfile(
+					locals.supabase,
+					auth.user.id,
+					auth.profile?.full_name
+				);
+				providerId = createdProvider.id;
+			}
+		}
+
+		if (parsed.data.id) {
+			const { error: updateError } = await locals.supabase
+				.from('provider_services')
+				.update({
+					provider_id: providerId,
+					category_id: parsed.data.category_id,
+					title: parsed.data.title,
+					store_location: parsed.data.store_location || null,
+					description: parsed.data.description || null,
+					base_fee: parsed.data.base_fee,
+					coverage_area: parsed.data.coverage_area,
+					is_active: parsed.data.is_active,
+					updated_at: new Date().toISOString()
+				})
+				.eq('id', parsed.data.id);
+
+			if (updateError) {
+				return fail(500, { error: `Gagal memperbarui layanan: ${updateError.message}` });
+			}
+
+			await recordAuditLog(locals.supabase, auth.user.id, auth.role, {
+				action: 'service.updated',
+				target_type: 'provider_service',
+				target_id: parsed.data.id,
+				metadata: { title: parsed.data.title, category_id: parsed.data.category_id }
+			});
+
+			return { success: true, message: 'Layanan berhasil diperbarui.' };
+		}
+
+		const { data: inserted, error: insertError } = await locals.supabase
+			.from('provider_services')
+			.insert({
+				provider_id: providerId,
+				category_id: parsed.data.category_id,
+				title: parsed.data.title,
+				store_location: parsed.data.store_location || null,
+				description: parsed.data.description || null,
+				base_fee: parsed.data.base_fee,
+				coverage_area: parsed.data.coverage_area,
+				is_active: parsed.data.is_active
+			})
+			.select('id')
+			.single();
+
+		if (insertError) {
+			return fail(500, { error: `Gagal menambah layanan: ${insertError.message}` });
+		}
+
+		await recordAuditLog(locals.supabase, auth.user.id, auth.role, {
+			action: 'service.created',
+			target_type: 'provider_service',
+			target_id: inserted?.id,
+			metadata: { title: parsed.data.title, category_id: parsed.data.category_id }
+		});
+
+		return { success: true, message: 'Layanan baru berhasil ditambahkan.' };
+	},
+
+	toggleServiceActive: async ({ request, locals }) => {
+		const auth = requireRole(locals, ['admin']);
+		const formData = await request.formData();
+		const id = formData.get('id') as string;
+		const currentStatus = formData.get('current_status') === 'true';
+
+		if (!id) {
+			return fail(400, { error: 'ID Layanan tidak valid' });
+		}
+
+		const { error: updateError } = await locals.supabase
+			.from('provider_services')
+			.update({ is_active: !currentStatus, updated_at: new Date().toISOString() })
+			.eq('id', id);
+
+		if (updateError) {
+			return fail(500, { error: `Gagal mengubah status layanan: ${updateError.message}` });
+		}
+
+		await recordAuditLog(locals.supabase, auth.user.id, auth.role, {
+			action: 'service.toggled',
+			target_type: 'provider_service',
+			target_id: id,
+			metadata: { is_active: !currentStatus }
+		});
+
+		return { success: true, message: 'Status layanan berhasil diperbarui.' };
+	},
+
+	deleteService: async ({ request, locals }) => {
+		const auth = requireRole(locals, ['admin']);
+		const formData = await request.formData();
+		const id = formData.get('id') as string;
+
+		if (!id) {
+			return fail(400, { error: 'ID Layanan tidak valid' });
+		}
+
+		const { error: deleteError } = await locals.supabase
+			.from('provider_services')
+			.delete()
+			.eq('id', id);
+
+		if (deleteError) {
+			return fail(500, { error: `Gagal menghapus layanan: ${deleteError.message}` });
+		}
+
+		await recordAuditLog(locals.supabase, auth.user.id, auth.role, {
+			action: 'service.deleted',
+			target_type: 'provider_service',
+			target_id: id
+		});
+
+		return { success: true, message: 'Layanan berhasil dihapus.' };
 	},
 
 	toggleMitraRegistration: async ({ request, locals }) => {

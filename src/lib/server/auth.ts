@@ -151,6 +151,12 @@ export const providerServiceSchema = z.object({
 		.max(300, { message: 'Deskripsi maksimal 300 karakter' })
 		.optional()
 		.or(z.literal('')),
+	store_location: z
+		.string()
+		.trim()
+		.max(200, { message: 'Lokasi toko maksimal 200 karakter' })
+		.optional()
+		.or(z.literal('')),
 	base_fee: z.coerce
 		.number()
 		.min(1000, { message: 'Tarif dasar jastip minimal Rp 1.000' })

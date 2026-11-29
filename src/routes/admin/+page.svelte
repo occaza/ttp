@@ -15,6 +15,7 @@
 		CmsContentStatus,
 		CmsContentType,
 		PromoPopup,
+		ProviderService,
 		ServiceCategory
 	} from '#lib/types/database.types.js';
 	import { ORDER_STATUS_LABELS, formatCleanAddress } from '#lib/constants/order.js';
@@ -36,12 +37,14 @@
 		Image as ImageIcon,
 		Layers,
 		LayoutDashboard,
+		MapPin,
 		Megaphone,
 		Pencil,
 		Plus,
 		Power,
 		ShoppingBag,
 		Sliders,
+		Store,
 		ToggleLeft,
 		ToggleRight,
 		Trash2,
@@ -57,6 +60,7 @@
 		| 'payments'
 		| 'disputes'
 		| 'categories'
+		| 'services'
 		| 'users'
 		| 'settings'
 		| 'audit'
@@ -80,6 +84,54 @@
 	function openEditCategoryModal(cat: ServiceCategory) {
 		editingCategory = cat;
 		isCategoryModalOpen = true;
+	}
+
+	// Services management state
+	let serviceCategoryFilter = $state<string>('all');
+	let isServiceModalOpen = $state(false);
+	let editingService = $state<ProviderService | null>(null);
+	let serviceCategoryId = $state('');
+	let serviceProviderId = $state('');
+	let serviceTitle = $state('');
+	let serviceStoreLocation = $state('');
+	let serviceBaseFee = $state(8000);
+	let serviceCoverageArea = $state('Gatak, Kartasura & Sekitarnya');
+	let serviceDescription = $state('');
+	let serviceIsActive = $state(true);
+
+	const categoryNameMap = $derived(new Map(data.categories.map((c) => [c.id, c.name])));
+	const filteredAdminServices = $derived(
+		serviceCategoryFilter === 'all'
+			? data.services
+			: data.services.filter((s) => s.category_id === serviceCategoryFilter)
+	);
+
+	function openAddServiceModal(presetCategoryId?: string) {
+		editingService = null;
+		serviceCategoryId =
+			presetCategoryId ||
+			(serviceCategoryFilter !== 'all' ? serviceCategoryFilter : data.categories[0]?.id || '');
+		serviceProviderId = data.providers[0]?.id || '';
+		serviceTitle = '';
+		serviceStoreLocation = '';
+		serviceBaseFee = 8000;
+		serviceCoverageArea = 'Gatak, Kartasura & Sekitarnya';
+		serviceDescription = '';
+		serviceIsActive = true;
+		isServiceModalOpen = true;
+	}
+
+	function openEditServiceModal(svc: ProviderService) {
+		editingService = svc;
+		serviceCategoryId = svc.category_id;
+		serviceProviderId = svc.provider_id;
+		serviceTitle = svc.title;
+		serviceStoreLocation = svc.store_location ?? '';
+		serviceBaseFee = Number(svc.base_fee);
+		serviceCoverageArea = svc.coverage_area;
+		serviceDescription = svc.description ?? '';
+		serviceIsActive = svc.is_active;
+		isServiceModalOpen = true;
 	}
 
 	// Media Manager state
@@ -279,6 +331,12 @@
 			label: 'Konfigurasi',
 			items: [
 				{ id: 'categories' as AdminTab, label: 'Kategori', icon: Layers, badge: 0 },
+				{
+					id: 'services' as AdminTab,
+					label: 'Layanan',
+					icon: Store,
+					badge: data.services.filter((s) => s.is_active).length
+				},
 				{ id: 'users' as AdminTab, label: 'Pengguna & Mitra', icon: Users, badge: 0 },
 				{ id: 'settings' as AdminTab, label: 'Tarif & Platform', icon: Sliders, badge: 0 },
 				{ id: 'audit' as AdminTab, label: 'Audit Log', icon: FileText, badge: 0 }
@@ -1211,7 +1269,19 @@
 									</div>
 								</div>
 
-								<div class="flex shrink-0 items-center gap-2">
+								<div class="flex shrink-0 flex-wrap items-center gap-2">
+									<Button
+										variant="outline"
+										size="sm"
+										onclick={() => {
+											serviceCategoryFilter = cat.id;
+											activeTab = 'services';
+										}}
+										class="h-9 gap-1 px-2.5 text-xs"
+									>
+										<Store class="size-3.5" />
+										<span>Kelola Layanan</span>
+									</Button>
 									<form
 										method="POST"
 										action="?/toggleCategoryActive"
@@ -1274,6 +1344,174 @@
 							</div>
 						{/each}
 					</div>
+				</section>
+			{/if}
+
+			<!-- SERVICES -->
+			{#if activeTab === 'services'}
+				<section class="rounded-xl border border-border/80 bg-card">
+					<div
+						class="flex flex-col gap-3 border-b border-border/60 p-4 sm:flex-row sm:items-center sm:justify-between"
+					>
+						<div>
+							<h2 class="text-base font-bold text-foreground">
+								Daftar Layanan ({filteredAdminServices.length})
+							</h2>
+							<p class="text-xs text-muted-foreground">
+								Tambahkan layanan spesifik (misal: Jastip Brownies Amanda, Survey Lokasi) ke dalam
+								kategori yang tersedia.
+							</p>
+						</div>
+						<Button
+							size="sm"
+							onclick={() => openAddServiceModal()}
+							class="h-9 gap-1.5 self-start text-xs font-semibold"
+						>
+							<Plus class="size-3.5" />
+							<span>Tambah Layanan</span>
+						</Button>
+					</div>
+
+					<!-- Category Filter Strip -->
+					<div class="flex flex-wrap items-center gap-1.5 border-b border-border/60 px-4 py-3">
+						<button
+							type="button"
+							onclick={() => (serviceCategoryFilter = 'all')}
+							class="rounded-full px-3 py-1 text-xs font-semibold transition-colors {serviceCategoryFilter ===
+							'all'
+								? 'bg-primary text-primary-foreground'
+								: 'border border-border/80 bg-background text-muted-foreground hover:text-foreground'}"
+						>
+							Semua ({data.services.length})
+						</button>
+						{#each data.categories as cat (cat.id)}
+							{@const count = data.services.filter((s) => s.category_id === cat.id).length}
+							<button
+								type="button"
+								onclick={() => (serviceCategoryFilter = cat.id)}
+								class="rounded-full px-3 py-1 text-xs font-semibold transition-colors {serviceCategoryFilter ===
+								cat.id
+									? 'bg-primary text-primary-foreground'
+									: 'border border-border/80 bg-background text-muted-foreground hover:text-foreground'}"
+							>
+								{cat.name} ({count})
+							</button>
+						{/each}
+					</div>
+
+					{#if filteredAdminServices.length === 0}
+						<div class="p-10 text-center">
+							<p class="text-sm font-semibold text-foreground">Belum ada layanan pada filter ini</p>
+							<p class="mt-1 text-xs text-muted-foreground">
+								Klik "Tambah Layanan" untuk memasukkan layanan baru ke kategori pilihan Anda.
+							</p>
+							<div class="mt-4">
+								<Button size="sm" onclick={() => openAddServiceModal()} class="text-xs">
+									Tambah Layanan Baru
+								</Button>
+							</div>
+						</div>
+					{:else}
+						<div class="divide-y divide-border/60">
+							{#each filteredAdminServices as svc (svc.id)}
+								<div
+									class="flex flex-col justify-between gap-3 p-4 transition-colors hover:bg-muted/20 sm:flex-row sm:items-center"
+								>
+									<div class="min-w-0 space-y-1">
+										<div class="flex flex-wrap items-center gap-2">
+											<span class="text-sm font-bold text-foreground">{svc.title}</span>
+											<Badge variant="outline" class="text-[10px]">
+												{categoryNameMap.get(svc.category_id) || 'Tanpa Kategori'}
+											</Badge>
+											{#if svc.is_active}
+												<Badge variant="default" class="text-[10px]">Aktif</Badge>
+											{:else}
+												<Badge variant="secondary" class="text-[10px]">Non-Aktif</Badge>
+											{/if}
+											<span class="text-xs font-bold text-primary tabular-nums">
+												Rp {Number(svc.base_fee).toLocaleString('id-ID')}
+											</span>
+										</div>
+
+										{#if svc.store_location}
+											<p class="flex items-center gap-1 text-xs text-foreground/85">
+												<MapPin class="size-3.5 shrink-0 text-primary" />
+												<span>{svc.store_location}</span>
+											</p>
+										{/if}
+
+										<p class="text-xs text-muted-foreground">
+											Area: {svc.coverage_area}
+											{#if svc.description}
+												&middot; {svc.description}
+											{/if}
+										</p>
+									</div>
+
+									<div class="flex shrink-0 items-center gap-2">
+										<form
+											method="POST"
+											action="?/toggleServiceActive"
+											use:enhance={() => {
+												isSubmitting = true;
+												return async ({ update }) => {
+													await update();
+													isSubmitting = false;
+												};
+											}}
+										>
+											<input type="hidden" name="id" value={svc.id} />
+											<input type="hidden" name="current_status" value={String(svc.is_active)} />
+											<Button
+												type="submit"
+												variant={svc.is_active ? 'outline' : 'secondary'}
+												size="sm"
+												disabled={isSubmitting}
+												class="h-9 gap-1 px-2.5 text-xs"
+											>
+												<Power class="size-3.5" />
+												<span>{svc.is_active ? 'Nonaktifkan' : 'Aktifkan'}</span>
+											</Button>
+										</form>
+
+										<Button
+											variant="outline"
+											size="sm"
+											onclick={() => openEditServiceModal(svc)}
+											class="h-9 gap-1 px-2.5 text-xs"
+										>
+											<Pencil class="size-3.5" />
+											<span>Edit</span>
+										</Button>
+
+										<form
+											method="POST"
+											action="?/deleteService"
+											use:enhance={() => {
+												isSubmitting = true;
+												return async ({ update }) => {
+													await update();
+													isSubmitting = false;
+												};
+											}}
+										>
+											<input type="hidden" name="id" value={svc.id} />
+											<Button
+												type="submit"
+												variant="ghost"
+												size="sm"
+												disabled={isSubmitting}
+												class="h-9 px-2.5 text-destructive hover:bg-destructive/10 hover:text-destructive"
+												aria-label="Hapus Layanan"
+											>
+												<Trash2 class="size-4" />
+											</Button>
+										</form>
+									</div>
+								</div>
+							{/each}
+						</div>
+					{/if}
 				</section>
 			{/if}
 
@@ -2642,6 +2880,157 @@
 				</Button>
 				<Button type="submit" size="sm" disabled={isSubmitting}>
 					{isSubmitting ? 'Menyimpan...' : 'Simpan Kategori'}
+				</Button>
+			</Dialog.Footer>
+		</form>
+	</Dialog.Content>
+</Dialog.Root>
+
+<!-- Modal: Tambah / Edit Layanan -->
+<Dialog.Root bind:open={isServiceModalOpen}>
+	<Dialog.Content class="max-w-lg rounded-2xl">
+		<Dialog.Header>
+			<Dialog.Title class="text-base font-bold">
+				{editingService ? 'Edit Layanan' : 'Tambah Layanan Baru'}
+			</Dialog.Title>
+			<Dialog.Description class="text-xs text-muted-foreground">
+				Masukkan nama layanan, lokasi toko atau titik awal, dan kategori tujuan.
+			</Dialog.Description>
+		</Dialog.Header>
+
+		<form
+			method="POST"
+			action="?/saveService"
+			class="space-y-4 pt-2"
+			use:enhance={() => {
+				isSubmitting = true;
+				return async ({ result, update }) => {
+					await update();
+					isSubmitting = false;
+					if (result.type === 'success') {
+						isServiceModalOpen = false;
+					}
+				};
+			}}
+		>
+			{#if editingService}
+				<input type="hidden" name="id" value={editingService.id} />
+			{/if}
+
+			<div class="space-y-1.5">
+				<Label for="svc-title" class="text-xs font-semibold">Nama Layanan</Label>
+				<Input
+					id="svc-title"
+					name="title"
+					required
+					bind:value={serviceTitle}
+					placeholder="Contoh: Jastip Brownies Amanda"
+					class="text-xs"
+				/>
+			</div>
+
+			<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+				<div class="space-y-1.5">
+					<Label for="svc-category" class="text-xs font-semibold">Kategori</Label>
+					<Select
+						id="svc-category"
+						name="category_id"
+						bind:value={serviceCategoryId}
+						options={data.categories.map((c) => ({ value: c.id, label: c.name }))}
+					/>
+				</div>
+
+				<div class="space-y-1.5">
+					<Label for="svc-fee" class="text-xs font-semibold">Tarif Dasar (Rp)</Label>
+					<Input
+						id="svc-fee"
+						type="number"
+						name="base_fee"
+						min={1000}
+						step={500}
+						required
+						bind:value={serviceBaseFee}
+						class="text-xs font-bold tabular-nums"
+					/>
+				</div>
+			</div>
+
+			<div class="space-y-1.5">
+				<Label for="svc-store-location" class="text-xs font-semibold">
+					Lokasi Toko / Titik Awal
+				</Label>
+				<Input
+					id="svc-store-location"
+					name="store_location"
+					bind:value={serviceStoreLocation}
+					placeholder="Contoh: Jl. Inaja Dulu No. 5"
+					class="text-xs"
+				/>
+			</div>
+
+			<div class="space-y-1.5">
+				<Label for="svc-coverage" class="text-xs font-semibold">Area Jangkauan</Label>
+				<Input
+					id="svc-coverage"
+					name="coverage_area"
+					required
+					bind:value={serviceCoverageArea}
+					placeholder="Contoh: Gatak, Kartasura & Sekitarnya"
+					class="text-xs"
+				/>
+			</div>
+
+			{#if data.providers.length > 0}
+				<div class="space-y-1.5">
+					<Label for="svc-provider" class="text-xs font-semibold">Mitra Penanggung Jawab</Label>
+					<Select
+						id="svc-provider"
+						name="provider_id"
+						bind:value={serviceProviderId}
+						options={data.providers.map((p) => ({
+							value: p.id,
+							label: p.business_name || 'Mitra Titipin'
+						}))}
+					/>
+				</div>
+			{/if}
+
+			<div class="space-y-1.5">
+				<Label for="svc-desc" class="text-xs font-semibold">Deskripsi Singkat (Opsional)</Label>
+				<Textarea
+					id="svc-desc"
+					name="description"
+					rows={2}
+					bind:value={serviceDescription}
+					placeholder="Keterangan tambahan, jam operasional, atau catatan khusus"
+					class="text-xs"
+				/>
+			</div>
+
+			<div class="flex items-center gap-2 pt-1">
+				<input
+					type="checkbox"
+					id="svc-active"
+					name="is_active"
+					bind:checked={serviceIsActive}
+					class="size-4 rounded border-border text-primary focus:ring-primary"
+				/>
+				<Label for="svc-active" class="cursor-pointer text-xs font-medium">
+					Aktifkan layanan ini untuk publik
+				</Label>
+			</div>
+
+			<Dialog.Footer class="pt-2">
+				<Button
+					type="button"
+					variant="outline"
+					size="sm"
+					onclick={() => (isServiceModalOpen = false)}
+				>
+					Batal
+				</Button>
+				<Button type="submit" size="sm" disabled={isSubmitting}>
+					{isSubmitting ? 'Menyimpan...' : 'Simpan Layanan'}
 				</Button>
 			</Dialog.Footer>
 		</form>

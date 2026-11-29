@@ -14,6 +14,7 @@
 		Wrench,
 		Search,
 		ChevronRight,
+		MapPin,
 		X
 	} from 'lucide-svelte';
 
@@ -47,23 +48,27 @@
 
 	const filteredCategories = $derived.by(() => {
 		const q = searchQuery.trim().toLowerCase();
-		if (!q) return data.categories;
-		return data.categories.filter((cat) => {
-			const catServices = data.servicesByCategory[cat.id] ?? [];
-			return (
-				cat.name.toLowerCase().includes(q) ||
-				(cat.description ?? '').toLowerCase().includes(q) ||
-				catServices.some((s) => s.title.toLowerCase().includes(q))
-			);
-		});
-	});
+		if (!q) {
+			return data.categories.map((cat) => ({
+				cat,
+				services: data.servicesByCategory[cat.id] ?? []
+			}));
+		}
 
-	const featuredCategory = $derived(
-		!searchQuery.trim() && filteredCategories.length > 0 ? filteredCategories[0] : null
-	);
-	const secondaryCategories = $derived(
-		featuredCategory ? filteredCategories.slice(1) : filteredCategories
-	);
+		return data.categories
+			.map((cat) => {
+				const allServices = data.servicesByCategory[cat.id] ?? [];
+				const catMatch =
+					cat.name.toLowerCase().includes(q) || (cat.description ?? '').toLowerCase().includes(q);
+				const matchedServices = catMatch
+					? allServices
+					: allServices.filter(
+							(s) => s.title.toLowerCase().includes(q) || s.coverage_area.toLowerCase().includes(q)
+						);
+				return { cat, services: matchedServices, visible: catMatch || matchedServices.length > 0 };
+			})
+			.filter((entry) => entry.visible);
+	});
 </script>
 
 <svelte:head>
@@ -74,70 +79,68 @@
 	/>
 </svelte:head>
 
-<div class="mx-auto max-w-5xl space-y-8 px-4 py-8 sm:px-6 sm:py-10">
-	<!-- Page Header (No decorative eyebrow pill above H1) -->
-	<header
-		class="flex flex-col gap-5 border-b border-border/70 pb-6 md:flex-row md:items-end md:justify-between"
-	>
-		<div class="max-w-2xl space-y-2">
-			<h1 class="text-2xl font-black tracking-tight text-foreground sm:text-3xl">
-				Kategori Layanan
-			</h1>
-			<p class="text-sm leading-relaxed text-muted-foreground">
-				Pilih jenis bantuan yang Anda butuhkan, mulai dari titip beli di tempat favorit hingga
-				pengantaran dan bantuan harian.
-			</p>
-		</div>
-
-		<div class="flex flex-col gap-2 sm:flex-row sm:items-center">
-			<div class="relative w-full sm:w-64">
-				<Search
-					class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-				/>
-				<Input
-					type="search"
-					placeholder="Cari kategori atau layanan..."
-					bind:value={searchQuery}
-					class="h-10 pr-8 pl-9 text-xs"
-					aria-label="Cari kategori atau layanan"
-				/>
-				{#if searchQuery}
-					<button
-						type="button"
-						onclick={() => (searchQuery = '')}
-						aria-label="Hapus pencarian"
-						class="absolute top-1/2 right-2.5 -translate-y-1/2 rounded p-0.5 text-muted-foreground hover:text-foreground"
-					>
-						<X class="size-3.5" />
-					</button>
-				{/if}
+<div class="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-12">
+	<!-- Open Typographic Header -->
+	<header class="border-b border-border/70 pb-8">
+		<div class="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+			<div class="max-w-xl space-y-2">
+				<h1 class="text-3xl font-black tracking-[-0.03em] text-foreground sm:text-4xl">
+					Kategori Layanan
+				</h1>
+				<p class="text-sm leading-relaxed text-muted-foreground">
+					Pilih layanan dari daftar di bawah ini, atau buka kategori untuk melihat detail area dan
+					tarif dasar.
+				</p>
 			</div>
-			<div
-				class="inline-flex h-10 items-center justify-center rounded-lg border border-border/80 bg-muted/40 px-3 text-xs font-medium text-muted-foreground tabular-nums"
-			>
-				{data.categories.length} kategori &middot; {data.totalActiveServices} layanan
+
+			<div class="w-full space-y-2 md:w-80">
+				<div class="relative">
+					<Search
+						class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+					/>
+					<Input
+						type="search"
+						placeholder="Cari kategori, layanan, atau area..."
+						bind:value={searchQuery}
+						class="h-10 pr-8 pl-9 text-xs"
+						aria-label="Cari kategori atau layanan"
+					/>
+					{#if searchQuery}
+						<button
+							type="button"
+							onclick={() => (searchQuery = '')}
+							aria-label="Hapus pencarian"
+							class="absolute top-1/2 right-2.5 -translate-y-1/2 rounded p-0.5 text-muted-foreground hover:text-foreground"
+						>
+							<X class="size-3.5" />
+						</button>
+					{/if}
+				</div>
+				<p class="text-right text-xs text-muted-foreground tabular-nums">
+					{data.categories.length} kategori &middot; {data.totalActiveServices} layanan aktif
+				</p>
 			</div>
 		</div>
 	</header>
 
-	<!-- Categories Directory -->
+	<!-- Editorial Category Sections (Open layout, no stacked card boxes) -->
 	{#if data.categories.length === 0}
-		<div class="rounded-xl border border-dashed border-border bg-muted/20 px-6 py-12 text-center">
+		<div class="py-16 text-center">
 			<p class="text-sm font-semibold text-foreground">Belum ada kategori layanan aktif</p>
 			<p class="mt-1 text-xs text-muted-foreground">
-				Anda tetap dapat membuat pesanan khusus langsung melalui halaman pemesanan.
+				Anda tetap dapat membuat pesanan khusus melalui halaman pemesanan.
 			</p>
 			<div class="mt-4">
 				<Button size="sm" href={resolve('/pesan')}>Buat Pesanan Khusus</Button>
 			</div>
 		</div>
 	{:else if filteredCategories.length === 0}
-		<div class="rounded-xl border border-dashed border-border bg-muted/20 px-6 py-12 text-center">
+		<div class="py-16 text-center">
 			<p class="text-sm font-semibold text-foreground">
 				Tidak ada hasil untuk "{searchQuery}"
 			</p>
 			<p class="mt-1 text-xs text-muted-foreground">
-				Coba kata kunci lain atau lihat seluruh kategori yang tersedia.
+				Coba kata kunci lain atau tampilkan semua kategori.
 			</p>
 			<div class="mt-4">
 				<Button variant="outline" size="sm" onclick={() => (searchQuery = '')}>
@@ -146,140 +149,118 @@
 			</div>
 		</div>
 	{:else}
-		<div class="space-y-6">
-			<!-- Featured Primary Category -->
-			{#if featuredCategory}
-				{@const FeaturedIcon = getCategoryIcon(featuredCategory.icon, featuredCategory.slug)}
-				{@const featuredServices = data.servicesByCategory[featuredCategory.id] ?? []}
-				<section
-					aria-label={featuredCategory.name}
-					class="rounded-2xl border border-border bg-card p-5 transition-colors hover:border-primary/50 sm:p-7"
-				>
-					<div class="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-center">
-						<div class="space-y-3 lg:col-span-7">
+		<div class="divide-y divide-border/70">
+			{#each filteredCategories as { cat, services } (cat.id)}
+				{@const IconComponent = getCategoryIcon(cat.icon, cat.slug)}
+				<section aria-labelledby="cat-{cat.slug}" class="py-8 sm:py-10">
+					<div class="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:gap-10">
+						<!-- Category Summary Column (4 cols) -->
+						<div class="space-y-3 lg:col-span-4">
 							<div class="flex items-center gap-3">
 								<div
-									class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground"
+									class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"
 								>
-									<FeaturedIcon class="size-5" />
+									<IconComponent class="size-5" />
 								</div>
 								<div>
-									<h2 class="text-lg font-extrabold tracking-tight text-foreground sm:text-xl">
-										{featuredCategory.name}
+									<h2
+										id="cat-{cat.slug}"
+										class="text-lg font-extrabold tracking-tight text-foreground"
+									>
+										{cat.name}
 									</h2>
-									<p class="text-xs font-medium text-muted-foreground tabular-nums">
-										{featuredServices.length} layanan tersedia
+									<p class="text-xs text-muted-foreground tabular-nums">
+										{services.length} layanan tersedia
 									</p>
 								</div>
 							</div>
 
-							<p class="max-w-xl text-sm leading-relaxed text-muted-foreground">
-								{featuredCategory.description ||
-									'Layanan utama Titipin untuk kebutuhan harian Anda.'}
+							<p class="text-xs leading-relaxed text-muted-foreground sm:text-sm">
+								{cat.description || 'Layanan lokal sesuai kebutuhan Anda.'}
 							</p>
 
-							<div class="pt-1">
-								<Button
-									href={resolve('/kategori/[slug]', { slug: featuredCategory.slug })}
-									size="sm"
-								>
-									<span>Lihat Layanan {featuredCategory.name}</span>
-									<ChevronRight class="size-4" />
-								</Button>
-							</div>
+							<a
+								href={resolve('/kategori/[slug]', { slug: cat.slug })}
+								class="inline-flex items-center gap-1 text-xs font-bold text-primary hover:underline"
+							>
+								<span>Buka {cat.name}</span>
+								<ChevronRight class="size-3.5" />
+							</a>
 						</div>
 
-						<div class="lg:col-span-5">
-							{#if featuredServices.length > 0}
+						<!-- Services List Column (8 cols) -->
+						<div class="lg:col-span-8">
+							{#if services.length > 0}
 								<div
-									class="divide-y divide-border/70 rounded-xl border border-border/80 bg-muted/25"
+									class="divide-y divide-border/70 overflow-hidden rounded-xl border border-border bg-card"
 								>
-									{#each featuredServices.slice(0, 3) as svc (svc.id)}
-										<a
-											href={resolve('/layanan/[id]', { id: svc.id })}
-											class="flex items-center justify-between gap-3 px-3.5 py-2.5 text-xs transition-colors hover:bg-muted/60"
+									{#each services as svc (svc.id)}
+										<div
+											class="flex flex-col gap-3 px-4 py-3.5 transition-colors hover:bg-muted/30 sm:flex-row sm:items-center sm:justify-between sm:px-5"
 										>
-											<span class="truncate font-semibold text-foreground">{svc.title}</span>
-											<span class="shrink-0 font-bold text-primary tabular-nums">
-												Rp {Number(svc.base_fee).toLocaleString('id-ID')}
-											</span>
-										</a>
+											<div class="min-w-0 flex-1 space-y-1">
+												<a
+													href={resolve('/layanan/[id]', { id: svc.id })}
+													class="block truncate text-sm font-bold text-foreground transition-colors hover:text-primary"
+												>
+													{svc.title}
+												</a>
+												<p class="flex items-center gap-1.5 text-xs text-muted-foreground">
+													<MapPin class="size-3.5 shrink-0 text-primary" />
+													<span class="truncate">{svc.store_location || svc.coverage_area}</span>
+												</p>
+											</div>
+
+											<div class="flex items-center justify-between gap-4 sm:justify-end">
+												<div class="text-left sm:text-right">
+													<span class="block text-[11px] text-muted-foreground">Tarif dasar</span>
+													<span class="text-sm font-extrabold text-primary tabular-nums">
+														Rp {Number(svc.base_fee).toLocaleString('id-ID')}
+													</span>
+												</div>
+
+												<!-- eslint-disable svelte/no-navigation-without-resolve -->
+												<Button
+													size="sm"
+													href={`${resolve('/pesan')}?service_id=${svc.id}`}
+													class="h-8 px-3 text-xs font-semibold"
+												>
+													Pesan
+												</Button>
+												<!-- eslint-enable svelte/no-navigation-without-resolve -->
+											</div>
+										</div>
 									{/each}
 								</div>
 							{:else}
 								<div
-									class="rounded-xl border border-dashed border-border/80 bg-muted/20 p-4 text-xs text-muted-foreground"
+									class="flex flex-col items-start justify-between gap-3 rounded-xl border border-dashed border-border px-5 py-4 sm:flex-row sm:items-center"
 								>
-									Belum ada item layanan terdaftar di kategori ini. Anda tetap bisa langsung pesan
-									kustom.
+									<p class="text-xs text-muted-foreground">
+										Belum ada item layanan terdaftar di kategori ini.
+									</p>
+									<!-- eslint-disable svelte/no-navigation-without-resolve -->
+									<Button
+										variant="outline"
+										size="sm"
+										href={`${resolve('/pesan')}?kategori=${cat.slug}`}
+										class="h-8 text-xs"
+									>
+										Pesan {cat.name}
+									</Button>
+									<!-- eslint-enable svelte/no-navigation-without-resolve -->
 								</div>
 							{/if}
 						</div>
 					</div>
 				</section>
-			{/if}
-
-			<!-- Remaining Categories Grid -->
-			{#if secondaryCategories.length > 0}
-				<div class="grid grid-cols-1 gap-4 md:grid-cols-2">
-					{#each secondaryCategories as cat (cat.id)}
-						{@const IconComponent = getCategoryIcon(cat.icon, cat.slug)}
-						{@const catServices = data.servicesByCategory[cat.id] ?? []}
-						<a
-							href={resolve('/kategori/[slug]', { slug: cat.slug })}
-							class="group flex flex-col justify-between rounded-2xl border border-border/80 bg-card p-5 transition-colors hover:border-primary/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-						>
-							<div class="space-y-3">
-								<div class="flex items-start justify-between gap-3">
-									<div class="flex items-center gap-3">
-										<div
-											class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground"
-										>
-											<IconComponent class="size-5" />
-										</div>
-										<div>
-											<h2
-												class="text-base font-bold text-foreground transition-colors group-hover:text-primary"
-											>
-												{cat.name}
-											</h2>
-											<span class="text-xs text-muted-foreground tabular-nums">
-												{catServices.length} layanan
-											</span>
-										</div>
-									</div>
-
-									<ChevronRight
-										class="mt-1 size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary"
-									/>
-								</div>
-
-								<p class="text-xs leading-relaxed text-muted-foreground sm:text-sm">
-									{cat.description || 'Layanan lokal terverifikasi sesuai kebutuhan Anda.'}
-								</p>
-
-								{#if catServices.length > 0}
-									<div class="flex flex-wrap gap-1.5 pt-1">
-										{#each catServices.slice(0, 3) as svc (svc.id)}
-											<span
-												class="rounded-md border border-border/70 bg-muted/40 px-2 py-0.5 text-[11px] font-medium text-foreground"
-											>
-												{svc.title}
-											</span>
-										{/each}
-									</div>
-								{/if}
-							</div>
-						</a>
-					{/each}
-				</div>
-			{/if}
+			{/each}
 		</div>
 	{/if}
 
-	<!-- Custom Order Strip -->
+	<!-- Flat Footer Action Strip -->
 	<aside
-		class="flex flex-col gap-4 rounded-2xl border border-border/80 bg-muted/30 p-5 sm:flex-row sm:items-center sm:justify-between"
+		class="mt-4 flex flex-col gap-4 border-t border-border/70 pt-8 sm:flex-row sm:items-center sm:justify-between"
 	>
 		<div class="space-y-1">
 			<h2 class="text-sm font-bold text-foreground">Kebutuhan di luar daftar kategori?</h2>

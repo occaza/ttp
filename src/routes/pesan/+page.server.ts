@@ -62,7 +62,9 @@ export const load: PageServerLoad = async ({ url, locals }) => {
 			.order('sort_order', { ascending: true }),
 		locals.supabase
 			.from('provider_services')
-			.select('id, provider_id, category_id, title, description, base_fee, coverage_area')
+			.select(
+				'id, provider_id, category_id, title, store_location, description, base_fee, coverage_area'
+			)
 			.eq('is_active', true)
 			.order('created_at', { ascending: false }),
 		getPricingRule(locals.supabase, 'gatak-flat'),

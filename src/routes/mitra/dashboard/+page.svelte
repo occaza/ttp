@@ -51,6 +51,7 @@
 	let serviceId = $state('');
 	let categoryId = $state('');
 	let serviceTitle = $state('');
+	let serviceStoreLocation = $state('');
 	let serviceDescription = $state('');
 	let serviceBaseFee = $state(8000);
 	let serviceCoverage = $state('Gatak, Gawok, Trangsan, Mayang');
@@ -62,6 +63,7 @@
 		serviceId = '';
 		categoryId = data.categories[0]?.id || '';
 		serviceTitle = '';
+		serviceStoreLocation = '';
 		serviceDescription = '';
 		serviceBaseFee = 8000;
 		serviceCoverage = data.providerProfile?.coverage_area || 'Gatak, Gawok, Trangsan, Mayang';
@@ -75,6 +77,7 @@
 		serviceId = s.id;
 		categoryId = s.category_id;
 		serviceTitle = s.title;
+		serviceStoreLocation = s.store_location || '';
 		serviceDescription = s.description || '';
 		serviceBaseFee = Number(s.base_fee);
 		serviceCoverage = s.coverage_area;
@@ -953,13 +956,24 @@
 			</div>
 
 			<div class="space-y-1">
-				<Label for="title" class="text-xs font-semibold">Judul Layanan</Label>
+				<Label for="title" class="text-xs font-semibold">Nama Layanan</Label>
 				<Input
 					id="title"
 					name="title"
 					bind:value={serviceTitle}
-					placeholder="Contoh: Jastip Soto Bebek Gawok / Belanja Pasar Pagi"
+					placeholder="Contoh: Jastip Brownies Amanda"
 					required
+					class="h-10 text-base sm:h-9 sm:text-xs"
+				/>
+			</div>
+
+			<div class="space-y-1">
+				<Label for="store_location" class="text-xs font-semibold">Lokasi Toko / Titik Awal</Label>
+				<Input
+					id="store_location"
+					name="store_location"
+					bind:value={serviceStoreLocation}
+					placeholder="Contoh: Jl. Inaja Dulu No. 5"
 					class="h-10 text-base sm:h-9 sm:text-xs"
 				/>
 			</div>

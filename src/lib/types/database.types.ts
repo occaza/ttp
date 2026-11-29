@@ -110,6 +110,7 @@ export interface Database {
 					category_id: string;
 					title: string;
 					description: string | null;
+					store_location: string | null;
 					base_fee: number;
 					coverage_area: string;
 					is_active: boolean;
@@ -122,6 +123,7 @@ export interface Database {
 					category_id: string;
 					title: string;
 					description?: string | null;
+					store_location?: string | null;
 					base_fee?: number;
 					coverage_area?: string;
 					is_active?: boolean;
@@ -134,6 +136,7 @@ export interface Database {
 					category_id?: string;
 					title?: string;
 					description?: string | null;
+					store_location?: string | null;
 					base_fee?: number;
 					coverage_area?: string;
 					is_active?: boolean;

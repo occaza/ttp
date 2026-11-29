@@ -48,7 +48,8 @@
 		selectedCategoryId = data.initialCategoryId || data.categories[0]?.id || 'custom';
 		selectedServiceId = data.selectedService?.id || 'custom';
 		originName = data.defaultOrigin || data.selectedService?.title || '';
-		originAddress = data.selectedService?.coverage_area || '';
+		originAddress =
+			data.selectedService?.store_location || data.selectedService?.coverage_area || '';
 		selectedAddressId =
 			data.addresses.find((a) => a.is_primary)?.id || data.addresses[0]?.id || 'manual';
 		recipientName = data.profile?.full_name || '';
@@ -105,7 +106,7 @@
 				originName = svc.title;
 			}
 			if (!originAddress.trim()) {
-				originAddress = svc.coverage_area;
+				originAddress = svc.store_location || svc.coverage_area;
 			}
 		}
 	}

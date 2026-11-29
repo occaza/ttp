@@ -15,8 +15,6 @@
 		ChevronRight,
 		MapPin,
 		ShieldCheck,
-		Clock,
-		Receipt,
 		Search,
 		X
 	} from 'lucide-svelte';
@@ -72,27 +70,48 @@
 	/>
 </svelte:head>
 
-<div class="mx-auto max-w-5xl space-y-7 px-4 py-8 sm:px-6 sm:py-10">
-	<!-- Breadcrumbs -->
-	<nav class="flex items-center gap-1.5 text-xs text-muted-foreground" aria-label="Breadcrumb">
-		<a href={resolve('/')} class="transition-colors hover:text-foreground">Beranda</a>
-		<ChevronRight class="size-3.5" />
-		<a href={resolve('/kategori')} class="transition-colors hover:text-foreground">Kategori</a>
-		<ChevronRight class="size-3.5" />
-		<span class="truncate font-semibold text-foreground">{data.category.name}</span>
-	</nav>
+<div class="mx-auto max-w-5xl space-y-8 px-4 py-8 sm:px-6 sm:py-12">
+	<!-- Breadcrumbs + Sibling Category Switcher -->
+	<div
+		class="flex flex-col gap-4 border-b border-border/70 pb-6 sm:flex-row sm:items-center sm:justify-between"
+	>
+		<nav class="flex items-center gap-1.5 text-xs text-muted-foreground" aria-label="Breadcrumb">
+			<a href={resolve('/')} class="transition-colors hover:text-foreground">Beranda</a>
+			<ChevronRight class="size-3.5" />
+			<a href={resolve('/kategori')} class="transition-colors hover:text-foreground">Kategori</a>
+			<ChevronRight class="size-3.5" />
+			<span class="truncate font-semibold text-foreground">{data.category.name}</span>
+		</nav>
 
-	<!-- Category Header (Clean solid surface, no generic gradient or decorative eyebrow) -->
-	<header class="rounded-2xl border border-border bg-card p-5 sm:p-7">
+		{#if data.allCategories.length > 1}
+			<nav class="flex flex-wrap items-center gap-1.5" aria-label="Pindah kategori">
+				{#each data.allCategories as sibling (sibling.id)}
+					{@const isCurrent = sibling.slug === data.category.slug}
+					<a
+						href={resolve('/kategori/[slug]', { slug: sibling.slug })}
+						aria-current={isCurrent ? 'page' : undefined}
+						class="rounded-full px-3 py-1 text-xs font-semibold transition-colors {isCurrent
+							? 'bg-primary text-primary-foreground'
+							: 'border border-border/80 bg-card text-muted-foreground hover:border-primary/50 hover:text-foreground'}"
+					>
+						{sibling.name}
+					</a>
+				{/each}
+			</nav>
+		{/if}
+	</div>
+
+	<!-- Open Typographic Category Header (No box wrapper) -->
+	<header class="space-y-4">
 		<div class="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
 			<div class="flex items-start gap-4">
 				<div
-					class="flex size-12 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground sm:size-14"
+					class="flex size-12 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary sm:size-14"
 				>
 					<CategoryIcon class="size-6 sm:size-7" />
 				</div>
 				<div class="space-y-1.5">
-					<h1 class="text-2xl font-black tracking-tight text-foreground sm:text-3xl">
+					<h1 class="text-3xl font-black tracking-[-0.03em] text-foreground sm:text-4xl">
 						{data.category.name}
 					</h1>
 					<p class="max-w-2xl text-sm leading-relaxed text-muted-foreground">
@@ -101,50 +120,31 @@
 				</div>
 			</div>
 
-			<div class="flex shrink-0 items-center gap-2">
-				<span
-					class="rounded-lg border border-border/80 bg-muted/40 px-3 py-1.5 text-xs font-semibold text-foreground tabular-nums"
-				>
-					{data.providerServices?.length || 0} layanan
-				</span>
-				<Button variant="outline" size="sm" href={resolve('/kategori')} class="text-xs">
-					Semua Kategori
-				</Button>
-			</div>
+			<!-- eslint-disable svelte/no-navigation-without-resolve -->
+			<Button
+				size="sm"
+				href={`${resolve('/pesan')}?kategori=${data.category.slug}`}
+				class="w-fit shrink-0 text-xs font-bold"
+			>
+				Pesan Kustom {data.category.name}
+			</Button>
+			<!-- eslint-enable svelte/no-navigation-without-resolve -->
 		</div>
 
-		<!-- Single hairline-divided service standard bar (instead of 3 separate cards) -->
-		<div
-			class="mt-6 grid grid-cols-1 gap-3 border-t border-border/70 pt-5 text-xs sm:grid-cols-3 sm:gap-6"
-		>
-			<div class="flex items-center gap-2.5">
-				<Receipt class="size-4 shrink-0 text-primary" />
-				<span class="text-muted-foreground">
-					<strong class="font-semibold text-foreground">Sesuai nota:</strong> harga barang mengikuti nota
-					asli
-				</span>
-			</div>
-			<div class="flex items-center gap-2.5">
-				<Clock class="size-4 shrink-0 text-primary" />
-				<span class="text-muted-foreground">
-					<strong class="font-semibold text-foreground">Tarif jelas:</strong> estimasi biaya dihitung
-					di awal
-				</span>
-			</div>
-			<div class="flex items-center gap-2.5">
-				<ShieldCheck class="size-4 shrink-0 text-primary" />
-				<span class="text-muted-foreground">
-					<strong class="font-semibold text-foreground">Area terverifikasi:</strong> mitra lokal aktif
-				</span>
-			</div>
-		</div>
+		<!-- Inline Standard Facts -->
+		<p class="text-xs text-muted-foreground">
+			Harga barang mengikuti nota asli &middot; Tarif jasa jelas di awal &middot; Mitra lokal
+			terverifikasi
+		</p>
 	</header>
 
-	<!-- Filter Bar (shown when services exist) -->
+	<!-- Filter Bar -->
 	{#if (data.providerServices?.length ?? 0) > 0}
-		<div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-			<h2 class="text-base font-bold text-foreground sm:text-lg">
-				Daftar Layanan {data.category.name}
+		<div
+			class="flex flex-col gap-3 border-t border-border/70 pt-6 sm:flex-row sm:items-center sm:justify-between"
+		>
+			<h2 class="text-sm font-bold text-foreground tabular-nums">
+				{filteredServices.length} dari {data.providerServices.length} layanan tersedia
 			</h2>
 
 			<div class="relative w-full sm:w-72">
@@ -172,21 +172,25 @@
 		</div>
 	{/if}
 
-	<!-- Flat Services Directory (No nested cards) -->
+	<!-- Clean Hairline-Divided Service Directory -->
 	{#if !data.providerServices || data.providerServices.length === 0}
-		<div class="rounded-2xl border border-dashed border-border bg-muted/20 px-6 py-12 text-center">
+		<div class="rounded-xl border border-dashed border-border bg-muted/20 px-6 py-12 text-center">
 			<h2 class="text-base font-bold text-foreground">Belum Ada Layanan di Kategori Ini</h2>
 			<p class="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-muted-foreground sm:text-sm">
 				Layanan spesifik untuk {data.category.name} sedang disiapkan. Anda tetap dapat membuat pesanan
 				langsung dengan menuliskan detail tujuan.
 			</p>
 			<div class="mt-5 flex flex-wrap justify-center gap-2.5">
-				<Button variant="outline" size="sm" href={resolve('/kategori')}>Kembali ke Kategori</Button>
-				<Button size="sm" href={resolve('/pesan')}>Buat Pesanan Langsung</Button>
+				<Button variant="outline" size="sm" href={resolve('/kategori')}>Semua Kategori</Button>
+				<!-- eslint-disable svelte/no-navigation-without-resolve -->
+				<Button size="sm" href={`${resolve('/pesan')}?kategori=${data.category.slug}`}>
+					Buat Pesanan Langsung
+				</Button>
+				<!-- eslint-enable svelte/no-navigation-without-resolve -->
 			</div>
 		</div>
 	{:else if filteredServices.length === 0}
-		<div class="rounded-2xl border border-dashed border-border bg-muted/20 px-6 py-10 text-center">
+		<div class="rounded-xl border border-dashed border-border bg-muted/20 px-6 py-10 text-center">
 			<p class="text-sm font-semibold text-foreground">
 				Tidak ditemukan layanan yang cocok dengan "{searchQuery}"
 			</p>
@@ -197,25 +201,24 @@
 			</div>
 		</div>
 	{:else}
-		<div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+		<div class="divide-y divide-border/70 overflow-hidden rounded-xl border border-border bg-card">
 			{#each filteredServices as s (s.id)}
 				<article
-					class="flex flex-col justify-between rounded-2xl border border-border/80 bg-card p-5 transition-colors hover:border-primary/50"
+					class="flex flex-col gap-4 p-5 transition-colors hover:bg-muted/25 sm:flex-row sm:items-center sm:justify-between sm:p-6"
 				>
-					<div class="space-y-2.5">
-						<div class="flex items-center justify-between gap-2 text-xs">
-							<div class="flex items-center gap-1.5 font-medium text-muted-foreground">
-								<span class="truncate">{s.provider?.business_name || 'Titipin Langsung'}</span>
+					<div class="min-w-0 flex-1 space-y-1.5">
+						<div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+							<span class="inline-flex items-center gap-1 font-medium text-foreground">
+								<span>{s.provider?.business_name || 'Titipin Langsung'}</span>
 								{#if s.provider?.is_verified}
-									<ShieldCheck
-										class="size-3.5 shrink-0 text-primary"
-										aria-label="Mitra terverifikasi"
-									/>
+									<ShieldCheck class="size-3.5 text-primary" aria-label="Mitra terverifikasi" />
 								{/if}
-							</div>
-							<span class="flex items-center gap-1 text-[11px] text-muted-foreground">
-								<MapPin class="size-3 shrink-0 text-primary" />
-								<span class="max-w-44 truncate">{s.coverage_area}</span>
+							</span>
+							<span class="inline-flex items-center gap-1">
+								<MapPin class="size-3.5 text-primary" />
+								<span>
+									{s.store_location ? `${s.store_location} (${s.coverage_area})` : s.coverage_area}
+								</span>
 							</span>
 						</div>
 
@@ -229,16 +232,16 @@
 						</h3>
 
 						{#if s.description}
-							<p class="line-clamp-2 text-xs leading-relaxed text-muted-foreground sm:text-sm">
+							<p class="max-w-2xl text-xs leading-relaxed text-muted-foreground sm:text-sm">
 								{s.description}
 							</p>
 						{/if}
 					</div>
 
 					<div
-						class="mt-5 flex items-center justify-between gap-3 border-t border-border/60 pt-3.5"
+						class="flex shrink-0 items-center justify-between gap-5 border-t border-border/60 pt-3 sm:border-t-0 sm:pt-0"
 					>
-						<div>
+						<div class="sm:text-right">
 							<span class="block text-[11px] text-muted-foreground">Tarif dasar</span>
 							<span class="text-base font-extrabold text-primary tabular-nums">
 								Rp {Number(s.base_fee).toLocaleString('id-ID')}
@@ -254,13 +257,15 @@
 							>
 								Detail
 							</Button>
+							<!-- eslint-disable svelte/no-navigation-without-resolve -->
 							<Button
 								size="sm"
-								href="{resolve('/pesan')}?service_id={s.id}"
+								href={`${resolve('/pesan')}?service_id=${s.id}`}
 								class="text-xs font-semibold"
 							>
 								Pesan
 							</Button>
+							<!-- eslint-enable svelte/no-navigation-without-resolve -->
 						</div>
 					</div>
 				</article>

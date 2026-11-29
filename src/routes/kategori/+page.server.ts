@@ -9,14 +9,20 @@ export const load: PageServerLoad = async ({ locals }) => {
 			.order('sort_order', { ascending: true }),
 		locals.supabase
 			.from('provider_services')
-			.select('id, category_id, title, base_fee, coverage_area')
+			.select('id, category_id, title, store_location, base_fee, coverage_area')
 			.eq('is_active', true)
 			.order('created_at', { ascending: false })
 	]);
 
 	const servicesByCategory: Record<
 		string,
-		Array<{ id: string; title: string; base_fee: number; coverage_area: string }>
+		Array<{
+			id: string;
+			title: string;
+			store_location: string | null;
+			base_fee: number;
+			coverage_area: string;
+		}>
 	> = {};
 
 	for (const svc of services || []) {
@@ -26,6 +32,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 		servicesByCategory[svc.category_id].push({
 			id: svc.id,
 			title: svc.title,
+			store_location: svc.store_location ?? null,
 			base_fee: svc.base_fee,
 			coverage_area: svc.coverage_area
 		});

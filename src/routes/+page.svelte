@@ -5,17 +5,15 @@
 	import { SvelteURLSearchParams } from 'svelte/reactivity';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Select } from '#lib/components/ui/select/index.js';
+	import { Button } from '#lib/components/ui/button/index.js';
 	import {
-		ArrowRight,
 		Carrot,
 		CheckCircle2,
 		ChevronRight,
 		HandHelping,
 		MapPin,
 		Pill,
-		Receipt,
 		Search,
-		ShieldCheck,
 		ShoppingBag,
 		Sparkles,
 		Store,
@@ -69,7 +67,7 @@
 			slug: cat.slug,
 			name: cat.name,
 			desc: cat.description || 'Layanan lokal sesuai kebutuhan Anda.',
-			examples: (data?.serviceExamplesByCategory?.[cat.id] ?? []).join(', '),
+			examples: data?.serviceExamplesByCategory?.[cat.id] ?? [],
 			icon: categoryIcons[cat.icon || ''] || categoryIcons[cat.slug] || ShoppingBag
 		}))
 	);
@@ -80,77 +78,79 @@
 					(cat) =>
 						cat.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
 						cat.desc.toLowerCase().includes(searchQuery.toLowerCase()) ||
-						cat.examples.toLowerCase().includes(searchQuery.toLowerCase())
+						cat.examples.some((ex) => ex.toLowerCase().includes(searchQuery.toLowerCase()))
 				)
 			: resolvedCategories
 	);
 
-	const steps = [
+	const workflowSteps = [
 		{
-			step: 'Langkah 1',
-			title: 'Tulis daftar belanja dan nama toko',
-			desc: 'Isi nama warung, pasar, atau toko tujuan beserta daftar barang dan catatan khusus.'
+			num: '1',
+			title: 'Pilih layanan dan isi detail',
+			desc: 'Tentukan kategori Dititipin, Dianterin, atau Dibantuin, lalu tulis lokasi dan catatan kebutuhan Anda.'
 		},
 		{
-			step: 'Langkah 2',
-			title: 'Dibelikan langsung di toko tujuan',
-			desc: 'Tim Titipin membeli pesanan di lokasi dan melampirkan foto nota belanja.'
+			num: '2',
+			title: 'Dikerjakan mitra di lokasi',
+			desc: 'Mitra membeli barang, mengantar kiriman, atau menyelesaikan tugas sambil mengirim pembaruan foto.'
 		},
 		{
-			step: 'Langkah 3',
-			title: 'Diantar ke alamat Anda',
-			desc: 'Bayar total belanja sesuai nota toko ditambah tarif jasa titip yang disepakati di awal.'
+			num: '3',
+			title: 'Bayar sesuai kesepakatan',
+			desc: 'Tarif jasa disepakati sejak awal. Jika ada pembelian barang, biayanya mengikuti nota asli.'
 		}
 	];
 
 	const comparisons = [
 		{
-			feature: 'Pilihan tempat belanja',
-			titipin: 'Warung gang, pasar tradisional, hingga toko non-rekanan',
-			other: 'Hanya toko atau restoran yang terdaftar di aplikasi'
+			feature: 'Cakupan layanan',
+			titipin: 'Titip beli di mana saja, antar barang/dokumen, hingga bantuan harian',
+			other: 'Terbatas pada restoran atau toko rekanan aplikasi'
 		},
 		{
-			feature: 'Harga barang',
-			titipin: 'Mengikuti harga di toko tujuan',
-			other: 'Umumnya lebih tinggi dari harga makan di tempat'
+			feature: 'Harga barang titipan',
+			titipin: 'Mengikuti harga asli di lokasi sesuai foto nota',
+			other: 'Sering lebih mahal dari harga beli langsung di tempat'
 		},
 		{
-			feature: 'Rincian biaya jasa',
-			titipin: 'Tarif jasa titip flat, tampil jelas sebelum konfirmasi',
-			other: 'Gabungan ongkir, biaya layanan, dan biaya tambahan lain'
+			feature: 'Struktur biaya jasa',
+			titipin: 'Tarif dasar jasa tampil jelas di awal sebelum konfirmasi',
+			other: 'Berubah-ubah dengan biaya tambahan saat jam ramai'
 		},
 		{
-			feature: 'Bukti pembelian',
-			titipin: 'Foto nota belanja dilampirkan di detail pesanan',
-			other: 'Menggunakan ringkasan digital aplikasi'
+			feature: 'Bukti pengerjaan',
+			titipin: 'Foto nota belanja atau dokumentasi lokasi dikirim di detail pesanan',
+			other: 'Hanya menampilkan ringkasan status di layar'
 		}
 	];
 </script>
 
 <svelte:head>
-	<title>Titipin — Titip Belanja Lokal Gatak &amp; Kartasura</title>
+	<title>Titipin - Layanan Titip, Antar &amp; Bantuan Lokal Gatak</title>
+	<meta
+		name="description"
+		content="Layanan lokal Dititipin, Dianterin, dan Dibantuin untuk area Gatak, Gawok, hingga Kartasura dengan tarif jelas sejak awal."
+	/>
 </svelte:head>
 
 <div class="space-y-16 sm:space-y-24">
-	<!-- Hero -->
-	<section
-		class="border-b border-border/60 bg-linear-to-b from-primary/5 via-background to-background pt-8 pb-14 sm:pt-14 sm:pb-20"
-	>
+	<!-- Hero Section (Solid ground, clear split hierarchy, zero generic gradients) -->
+	<section class="border-b border-border/70 bg-background pt-10 pb-14 sm:pt-16 sm:pb-20">
 		<div class="mx-auto max-w-6xl px-4 sm:px-6">
-			<div class="grid items-center gap-10 lg:grid-cols-12 lg:gap-10">
+			<div class="grid items-start gap-10 lg:grid-cols-12 lg:gap-12">
 				<div class="space-y-6 lg:col-span-7">
 					<h1
-						class="text-3xl font-black tracking-tight text-balance text-foreground sm:text-4xl lg:text-5xl"
+						class="text-3xl font-black tracking-[-0.03em] text-balance text-foreground sm:text-4xl lg:text-5xl"
 					>
-						Titip belanja dari toko mana saja di sekitar Gatak.
+						Titip beli, antar barang, hingga bantuan harian di sekitar Gatak.
 					</h1>
 
 					<p class="max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-base">
-						Layanan titip belanja dan antar-jemput lokal di area Gatak, Gawok, hingga Kartasura.
-						Harga barang mengikuti nota toko, terpisah dari tarif jasa titip.
+						Satu tempat untuk kebutuhan lokal di area Gatak, Gawok, hingga Kartasura. Pilih layanan
+						Dititipin, Dianterin, atau Dibantuin dengan tarif jasa yang jelas sejak awal.
 					</p>
 
-					<!-- Location & Search Form -->
+					<!-- Location & Search Bar -->
 					<form
 						onsubmit={(e) => {
 							e.preventDefault();
@@ -161,10 +161,10 @@
 							// eslint-disable-next-line svelte/no-navigation-without-resolve
 							void goto(qs ? `${resolve('/layanan')}?${qs}` : resolve('/layanan'));
 						}}
-						class="rounded-2xl border border-border/80 bg-card p-2.5 shadow-sm sm:p-3"
+						class="rounded-2xl border border-border bg-card p-2.5 sm:p-3"
 					>
 						<div class="flex flex-col gap-2.5 sm:flex-row sm:items-center">
-							<label class="sr-only" for="hero-area">Pilih area pengantaran</label>
+							<label class="sr-only" for="hero-area">Pilih area layanan</label>
 							<div
 								class="flex min-h-11 items-center gap-2 rounded-xl border border-border/70 bg-muted/40 px-3 py-1 sm:w-52"
 							>
@@ -178,7 +178,7 @@
 							</div>
 
 							<div class="relative flex-1">
-								<label class="sr-only" for="hero-search">Cari barang atau layanan</label>
+								<label class="sr-only" for="hero-search">Cari layanan atau tempat</label>
 								<Search
 									class="pointer-events-none absolute top-3.5 left-3 size-4 text-muted-foreground sm:top-3"
 								/>
@@ -186,113 +186,100 @@
 									id="hero-search"
 									type="text"
 									bind:value={searchQuery}
-									placeholder="Mau titip apa? (soto, sayur, obat...)"
+									placeholder="Cari layanan (Gacoan, roti, dokumen, survey...)"
 									class="h-11 border-border/70 pl-9 text-base sm:h-10 sm:text-sm"
 								/>
 							</div>
 
-							<button
-								type="submit"
-								class="inline-flex h-11 items-center justify-center rounded-xl bg-primary px-5 text-sm font-bold text-primary-foreground shadow-xs transition-colors hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:h-10 sm:text-xs"
-							>
-								<span>Cari Layanan</span>
-							</button>
+							<Button type="submit" class="h-11 px-5 text-sm font-bold sm:h-10 sm:text-xs">
+								Cari Layanan
+							</Button>
 						</div>
 					</form>
 
-					<!-- Direct CTA + Key Commitments -->
+					<!-- Direct Action & Honest Baseline -->
 					<div class="flex flex-wrap items-center gap-4 pt-1">
-						<a
-							href={resolve('/pesan')}
-							class="inline-flex h-11 items-center gap-2 rounded-xl border border-primary/30 bg-primary/10 px-4 text-xs font-bold text-primary transition-colors hover:bg-primary/15"
-						>
-							<span>Buat Pesanan Langsung</span>
-							<ArrowRight class="size-4" />
-						</a>
+						<Button href={resolve('/pesan')} variant="outline" class="h-11 px-4 text-xs font-bold">
+							Buat Pesanan Langsung
+						</Button>
 						<span class="text-xs text-muted-foreground">
-							Bayar sesuai nota toko &middot; Tarif flat mulai Rp 8.000
+							Pembelian barang mengikuti nota asli toko
 						</span>
 					</div>
 				</div>
 
-				<!-- Synthetic Receipt Example -->
+				<!-- Live Service Pillars Directory (Real DB categories, no fake order numbers) -->
 				<div class="lg:col-span-5">
-					<div
-						class="mx-auto max-w-md overflow-hidden rounded-2xl border border-border/80 bg-card p-5 shadow-lg sm:p-6"
-					>
-						<div class="flex items-center justify-between border-b border-border/60 pb-3">
-							<div class="flex items-center gap-2.5">
-								<div
-									class="flex size-8 items-center justify-center rounded-lg bg-primary/10 text-primary"
-								>
-									<Receipt class="size-4" />
-								</div>
-								<div>
-									<p class="text-xs font-bold text-foreground">Contoh Rincian Nota</p>
-									<p class="text-[11px] text-muted-foreground">Simulasi pesanan #TP-84920</p>
-								</div>
+					<div class="overflow-hidden rounded-2xl border border-border bg-card">
+						<div class="flex items-center justify-between border-b border-border/70 px-5 py-4">
+							<div>
+								<h2 class="text-sm font-bold text-foreground">Layanan Aktif Titipin</h2>
+								<p class="text-xs text-muted-foreground">Pilih langsung sesuai kebutuhan Anda</p>
 							</div>
-							<span
-								class="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300"
+							<a
+								href={resolve('/kategori')}
+								class="text-xs font-semibold text-primary hover:underline"
 							>
-								<CheckCircle2 class="size-3" />
-								<span>Foto Nota</span>
-							</span>
+								Semua
+							</a>
 						</div>
 
-						<div class="mt-4 space-y-3">
-							<div class="rounded-xl border border-border/60 bg-muted/30 p-3 text-xs">
-								<p class="font-bold text-foreground">Soto Bebek Gawok</p>
-								<p class="mt-0.5 text-[11px] text-muted-foreground">
-									2 porsi Soto Bebek + 2 Es Teh
-								</p>
-								<div class="mt-2 flex justify-between border-t border-border/50 pt-2 font-semibold">
-									<span>Harga Nota Toko</span>
-									<span class="text-foreground tabular-nums">Rp 36.000</span>
-								</div>
+						{#if resolvedCategories.length > 0}
+							<div class="divide-y divide-border/70">
+								{#each resolvedCategories as cat (cat.id)}
+									{@const IconComp = cat.icon}
+									<a
+										href={resolve('/kategori/[slug]', { slug: cat.slug })}
+										class="group flex items-start gap-3.5 px-5 py-4 transition-colors hover:bg-muted/35"
+									>
+										<div
+											class="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground"
+										>
+											<IconComp class="size-4.5" />
+										</div>
+										<div class="min-w-0 flex-1">
+											<div class="flex items-center justify-between gap-2">
+												<span
+													class="text-sm font-bold text-foreground transition-colors group-hover:text-primary"
+												>
+													{cat.name}
+												</span>
+												<ChevronRight
+													class="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary"
+												/>
+											</div>
+											<p class="mt-0.5 line-clamp-2 text-xs leading-relaxed text-muted-foreground">
+												{cat.desc}
+											</p>
+										</div>
+									</a>
+								{/each}
 							</div>
-
-							<div class="space-y-1.5 text-xs text-muted-foreground">
-								<div class="flex justify-between">
-									<span>Tarif Flat Jastip</span>
-									<span class="font-medium text-foreground tabular-nums">Rp 8.000</span>
-								</div>
-								<div class="flex justify-between">
-									<span>Biaya Aplikasi</span>
-									<span class="font-medium text-foreground tabular-nums">Rp 1.000</span>
-								</div>
-								<div
-									class="flex justify-between border-t border-border/60 pt-2 text-sm font-black text-foreground"
-								>
-									<span>Total Dibayar</span>
-									<span class="text-primary tabular-nums">Rp 45.000</span>
-								</div>
+						{:else}
+							<div class="p-6 text-center text-xs text-muted-foreground">
+								Daftar kategori layanan sedang dimuat. Anda tetap dapat langsung
+								<a href={resolve('/pesan')} class="font-semibold text-primary underline">
+									membuat pesanan di sini
+								</a>.
 							</div>
-
-							<div
-								class="flex items-center gap-2 rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-3 text-[11px] font-medium text-emerald-800 dark:text-emerald-300"
-							>
-								<ShieldCheck class="size-4 shrink-0 text-emerald-600" />
-								<span>Foto nota belanja dikirim di halaman detail pesanan.</span>
-							</div>
-						</div>
+						{/if}
 					</div>
 				</div>
 			</div>
 		</div>
 	</section>
 
-	<!-- Categories -->
+	<!-- Core Categories & Service Examples -->
 	<section id="eksplor" class="mx-auto max-w-6xl px-4 sm:px-6">
 		<div
-			class="flex flex-col items-start justify-between gap-3 border-b border-border/60 pb-5 sm:flex-row sm:items-end"
+			class="flex flex-col items-start justify-between gap-3 border-b border-border/70 pb-5 sm:flex-row sm:items-end"
 		>
 			<div>
 				<h2 class="text-2xl font-black tracking-tight text-foreground sm:text-3xl">
-					Kategori Titipan
+					Jenis Layanan yang Tersedia
 				</h2>
 				<p class="mt-1 text-xs text-muted-foreground sm:text-sm">
-					Pilih jenis belanjaan untuk area {selectedLocation}.
+					Cakupan aktif untuk area {selectedLocation} dan sekitarnya.
 				</p>
 			</div>
 			<a
@@ -306,74 +293,84 @@
 
 		{#if filteredCategories.length === 0}
 			<div
-				class="mt-6 rounded-2xl border border-border/80 bg-card p-8 text-center text-xs text-muted-foreground"
+				class="mt-6 rounded-2xl border border-dashed border-border bg-muted/20 p-8 text-center text-xs text-muted-foreground"
 			>
 				Tidak ada kategori yang cocok dengan "{searchQuery}". Coba kata kunci lain atau
 				<a href={resolve('/pesan')} class="font-semibold text-primary underline">
-					buat pesanan kustom
+					buat pesanan langsung
 				</a>.
 			</div>
 		{:else}
-			<div class="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+			<div class="mt-6 grid grid-cols-1 gap-5 lg:grid-cols-3">
 				{#each filteredCategories as category (category.id)}
 					{@const IconComponent = category.icon}
 					<a
 						href={resolve('/kategori/[slug]', { slug: category.slug })}
-						class="group flex flex-col justify-between rounded-2xl border border-border/80 bg-card p-5 transition-colors hover:border-primary/50 hover:bg-muted/20"
+						class="group flex flex-col justify-between rounded-2xl border border-border bg-card p-6 transition-colors hover:border-primary/60"
 					>
-						<div>
-							<div
-								class="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground"
-							>
-								<IconComponent class="size-5" />
+						<div class="space-y-3">
+							<div class="flex items-center justify-between gap-3">
+								<div
+									class="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground"
+								>
+									<IconComponent class="size-5" />
+								</div>
+								<ChevronRight
+									class="size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary"
+								/>
 							</div>
 
-							<h3 class="mt-4 text-base font-bold text-foreground group-hover:text-primary">
-								{category.name}
-							</h3>
-							<p class="mt-1.5 text-xs leading-relaxed text-muted-foreground">
-								{category.desc}
-							</p>
-							{#if category.examples}
-								<p
-									class="mt-3 rounded-lg bg-muted/40 px-2.5 py-2 text-[11px] text-muted-foreground"
-								>
-									<span class="font-semibold text-foreground">Contoh:</span>
-									{category.examples}
+							<div>
+								<h3 class="text-lg font-bold text-foreground group-hover:text-primary">
+									{category.name}
+								</h3>
+								<p class="mt-1.5 text-xs leading-relaxed text-muted-foreground sm:text-sm">
+									{category.desc}
 								</p>
-							{/if}
+							</div>
 						</div>
 
-						<div
-							class="mt-4 flex items-center justify-between border-t border-border/60 pt-3 text-xs font-semibold text-primary"
-						>
-							<span>Pilih Kategori</span>
-							<ArrowRight class="size-4 transition-transform group-hover:translate-x-0.5" />
-						</div>
+						{#if category.examples.length > 0}
+							<div class="mt-5 flex flex-wrap gap-1.5 border-t border-border/60 pt-4">
+								{#each category.examples as example (example)}
+									<span
+										class="rounded-md border border-border/70 bg-muted/40 px-2 py-0.5 text-[11px] font-medium text-foreground"
+									>
+										{example}
+									</span>
+								{/each}
+							</div>
+						{/if}
 					</a>
 				{/each}
 			</div>
 		{/if}
 	</section>
 
-	<!-- How It Works -->
-	<section id="carakerja" class="border-y border-border/60 bg-muted/30 py-14 sm:py-18">
+	<!-- How It Works (Hairline-divided step strip, no copy-paste grey boxes) -->
+	<section id="carakerja" class="border-y border-border/70 bg-muted/25 py-14 sm:py-18">
 		<div class="mx-auto max-w-6xl px-4 sm:px-6">
 			<div class="max-w-xl">
 				<h2 class="text-2xl font-black tracking-tight text-foreground sm:text-3xl">
-					Cara Kerja Titipin
+					Alur Pemesanan
 				</h2>
 				<p class="mt-1.5 text-xs text-muted-foreground sm:text-sm">
-					Tiga langkah dari menulis daftar titipan hingga barang diterima di rumah.
+					Dari mengirim detail kebutuhan hingga tugas selesai di tempat Anda.
 				</p>
 			</div>
 
-			<div class="mt-8 grid grid-cols-1 gap-4 md:grid-cols-3">
-				{#each steps as item (item.step)}
-					<div class="rounded-2xl border border-border/80 bg-card p-5">
-						<p class="text-xs font-bold text-primary">{item.step}</p>
+			<div
+				class="mt-8 grid grid-cols-1 divide-y divide-border/70 overflow-hidden rounded-2xl border border-border bg-card md:grid-cols-3 md:divide-x md:divide-y-0"
+			>
+				{#each workflowSteps as item (item.num)}
+					<div class="p-6">
+						<span class="text-xs font-extrabold text-primary tabular-nums">
+							0{item.num}
+						</span>
 						<h3 class="mt-2 text-base font-bold text-foreground">{item.title}</h3>
-						<p class="mt-1.5 text-xs leading-relaxed text-muted-foreground">{item.desc}</p>
+						<p class="mt-1.5 text-xs leading-relaxed text-muted-foreground sm:text-sm">
+							{item.desc}
+						</p>
 					</div>
 				{/each}
 			</div>
@@ -384,14 +381,14 @@
 	<section id="keunggulan" class="mx-auto max-w-6xl px-4 sm:px-6">
 		<div class="max-w-xl">
 			<h2 class="text-2xl font-black tracking-tight text-foreground sm:text-3xl">
-				Perbedaan Belanja Lewat Titipin
+				Mengapa Memakai Titipin
 			</h2>
 			<p class="mt-1.5 text-xs text-muted-foreground sm:text-sm">
-				Perbandingan skema biaya dan pilihan toko dibanding aplikasi pesan antar biasa.
+				Perbandingan skema layanan lokal Titipin dibanding aplikasi pesan antar biasa.
 			</p>
 		</div>
 
-		<div class="mt-6 overflow-hidden rounded-2xl border border-border/80 bg-card">
+		<div class="mt-6 overflow-hidden rounded-2xl border border-border bg-card">
 			<div
 				class="hidden grid-cols-12 border-b border-border/80 bg-muted/50 px-5 py-3.5 text-xs font-bold sm:grid"
 			>
@@ -423,19 +420,19 @@
 	<!-- Closing CTA -->
 	<section id="bantuan" class="mx-auto max-w-6xl px-4 pb-8 sm:px-6">
 		<div
-			class="flex flex-col items-start justify-between gap-6 rounded-2xl border border-primary/20 bg-primary p-6 text-primary-foreground sm:flex-row sm:items-center sm:p-10"
+			class="flex flex-col items-start justify-between gap-6 rounded-2xl bg-primary p-6 text-primary-foreground sm:flex-row sm:items-center sm:p-10"
 		>
 			<div class="max-w-xl">
-				<h2 class="text-xl font-black tracking-tight text-white sm:text-2xl">
-					Perlu titip belanja hari ini di area Gatak dan sekitarnya?
+				<h2 class="text-xl font-black tracking-tight sm:text-2xl">
+					Perlu titip beli, antar barang, atau bantuan harian hari ini?
 				</h2>
 				<p class="mt-2 text-xs leading-relaxed text-primary-foreground/90 sm:text-sm">
 					{#if data?.user}
-						Kirim daftar belanja, pantau progres pesanan, dan lihat rincian nota pembelian langsung
-						dari akun Anda.
+						Kirim detail pesanan, pantau progres pengerjaan, dan lihat bukti foto langsung dari akun
+						Anda.
 					{:else}
-						Buat akun gratis untuk mengirim daftar belanja, memantau progres pesanan, dan melihat
-						rincian nota pembelian.
+						Buat akun gratis untuk mengirim pesanan, memantau progres, dan melihat bukti pengerjaan
+						secara langsung.
 					{/if}
 				</p>
 			</div>
@@ -444,30 +441,28 @@
 				{#if data?.user}
 					<a
 						href={resolve('/pesan')}
-						class="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl bg-white px-5 text-xs font-bold text-primary transition-colors hover:bg-white/95"
+						class="inline-flex h-11 items-center justify-center rounded-xl bg-background px-5 text-xs font-bold text-primary transition-colors hover:bg-background/90"
 					>
-						<span>Buat Pesanan</span>
-						<ArrowRight class="size-4" />
+						Buat Pesanan
 					</a>
 					<a
 						href={resolve('/pesanan')}
-						class="inline-flex h-11 items-center justify-center rounded-xl border border-white/30 bg-white/10 px-5 text-xs font-semibold text-white transition-colors hover:bg-white/20"
+						class="inline-flex h-11 items-center justify-center rounded-xl border border-primary-foreground/30 px-5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary-foreground/10"
 					>
-						<span>Pesanan Saya</span>
+						Pesanan Saya
 					</a>
 				{:else}
 					<a
 						href={resolve('/daftar')}
-						class="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl bg-white px-5 text-xs font-bold text-primary transition-colors hover:bg-white/95"
+						class="inline-flex h-11 items-center justify-center rounded-xl bg-background px-5 text-xs font-bold text-primary transition-colors hover:bg-background/90"
 					>
-						<span>Daftar Akun</span>
-						<ArrowRight class="size-4" />
+						Daftar Akun
 					</a>
 					<a
 						href={resolve('/pesan')}
-						class="inline-flex h-11 items-center justify-center rounded-xl border border-white/30 bg-white/10 px-5 text-xs font-semibold text-white transition-colors hover:bg-white/20"
+						class="inline-flex h-11 items-center justify-center rounded-xl border border-primary-foreground/30 px-5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary-foreground/10"
 					>
-						<span>Buat Pesanan</span>
+						Buat Pesanan
 					</a>
 				{/if}
 			</div>
