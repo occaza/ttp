@@ -6,6 +6,7 @@
 	import { page } from '$app/state';
 	import * as Dialog from '#lib/components/ui/dialog/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
+	import { Toaster } from 'svelte-sonner';
 	import {
 		Home,
 		Compass,
@@ -360,6 +361,9 @@
 		</div>
 	</nav>
 </div>
+
+<!-- Toast Notifications -->
+<Toaster position="top-center" richColors closeButton duration={3500} />
 
 <!-- Promo Popup -->
 {#if data?.activePromo}

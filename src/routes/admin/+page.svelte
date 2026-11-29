@@ -10,6 +10,7 @@
 	import * as Dialog from '#lib/components/ui/dialog/index.js';
 	import { Select } from '#lib/components/ui/select/index.js';
 	import { RichTextEditor } from '#lib/components/ui/richtext/index.js';
+	import { toast } from 'svelte-sonner';
 	import type {
 		CmsContent,
 		CmsContentStatus,
@@ -23,13 +24,11 @@
 	import { formatUserUid } from '#lib/utils/uid.js';
 	import { renderCmsContentToHtml } from '#lib/utils/markdown.js';
 	import {
-		AlertCircle,
 		AlertTriangle,
 		ArrowRight,
 		BadgeCheck,
 		BookOpen,
 		Check,
-		CheckCircle2,
 		Copy,
 		ExternalLink,
 		Eye,
@@ -53,6 +52,30 @@
 	} from 'lucide-svelte';
 
 	let { data, form }: { data: PageData; form: ActionData } = $props();
+
+	let lastHandledForm: ActionData | null = null;
+	$effect(() => {
+		if (!form || form === lastHandledForm) return;
+		lastHandledForm = form;
+		if (form.error) {
+			toast.error(form.error);
+		} else if (form.message) {
+			toast.success(form.message);
+		}
+	});
+
+	type PendingDelete = {
+		action:
+			| '?/deleteCategory'
+			| '?/deleteService'
+			| '?/deleteMedia'
+			| '?/deleteCmsContent'
+			| '?/deletePromoPopup';
+		id: string;
+		title: string;
+		description: string;
+	};
+	let pendingDelete = $state<PendingDelete | null>(null);
 
 	type AdminTab =
 		| 'overview'
@@ -409,26 +432,6 @@
 			</Button>
 		</div>
 	</header>
-
-	<!-- Feedback Banner -->
-	{#if form?.error}
-		<div
-			class="mt-4 flex items-center gap-2.5 rounded-xl border border-destructive/25 bg-destructive/10 px-4 py-3 text-xs font-semibold text-destructive"
-			role="alert"
-		>
-			<AlertCircle class="size-4 shrink-0" />
-			<span>{form.error}</span>
-		</div>
-	{/if}
-	{#if form?.message}
-		<div
-			class="mt-4 flex items-center gap-2.5 rounded-xl border border-primary/25 bg-primary/10 px-4 py-3 text-xs font-semibold text-primary"
-			role="status"
-		>
-			<CheckCircle2 class="size-4 shrink-0" />
-			<span>{form.message}</span>
-		</div>
-	{/if}
 
 	<!-- Mobile Navigation Grid (Zero horizontal scrollbar, all sections 1-tap accessible) -->
 	<nav
@@ -1335,29 +1338,24 @@
 										<span>Edit</span>
 									</Button>
 
-									<form
-										method="POST"
-										action="?/deleteCategory"
-										use:enhance={() => {
-											isSubmitting = true;
-											return async ({ update }) => {
-												await update();
-												isSubmitting = false;
-											};
-										}}
+									<Button
+										type="button"
+										variant="ghost"
+										size="sm"
+										disabled={isSubmitting}
+										onclick={() =>
+											(pendingDelete = {
+												action: '?/deleteCategory',
+												id: cat.id,
+												title: `Hapus Kategori "${cat.name}"?`,
+												description:
+													'Kategori ini akan dihapus permanen. Pastikan tidak ada layanan atau pesanan aktif yang masih bergantung pada kategori ini.'
+											})}
+										class="h-9 px-2.5 text-destructive hover:bg-destructive/10 hover:text-destructive"
+										aria-label="Hapus Kategori"
 									>
-										<input type="hidden" name="id" value={cat.id} />
-										<Button
-											type="submit"
-											variant="ghost"
-											size="sm"
-											disabled={isSubmitting}
-											class="h-9 px-2.5 text-destructive hover:bg-destructive/10 hover:text-destructive"
-											aria-label="Hapus Kategori"
-										>
-											<Trash2 class="size-4" />
-										</Button>
-									</form>
+										<Trash2 class="size-4" />
+									</Button>
 								</div>
 							</div>
 						{/each}
@@ -1503,29 +1501,24 @@
 											<span>Edit</span>
 										</Button>
 
-										<form
-											method="POST"
-											action="?/deleteService"
-											use:enhance={() => {
-												isSubmitting = true;
-												return async ({ update }) => {
-													await update();
-													isSubmitting = false;
-												};
-											}}
+										<Button
+											type="button"
+											variant="ghost"
+											size="sm"
+											disabled={isSubmitting}
+											onclick={() =>
+												(pendingDelete = {
+													action: '?/deleteService',
+													id: svc.id,
+													title: `Hapus Layanan "${svc.title}"?`,
+													description:
+														'Layanan ini akan dihapus permanen dan tidak akan muncul lagi di halaman kategori maupun form pesan.'
+												})}
+											class="h-9 px-2.5 text-destructive hover:bg-destructive/10 hover:text-destructive"
+											aria-label="Hapus Layanan"
 										>
-											<input type="hidden" name="id" value={svc.id} />
-											<Button
-												type="submit"
-												variant="ghost"
-												size="sm"
-												disabled={isSubmitting}
-												class="h-9 px-2.5 text-destructive hover:bg-destructive/10 hover:text-destructive"
-												aria-label="Hapus Layanan"
-											>
-												<Trash2 class="size-4" />
-											</Button>
-										</form>
+											<Trash2 class="size-4" />
+										</Button>
 									</div>
 								</div>
 							{/each}
@@ -3146,6 +3139,63 @@
 					</button>
 				{/each}
 			</div>
+		{/if}
+	</Dialog.Content>
+</Dialog.Root>
+
+<!-- Delete Confirmation Dialog -->
+<Dialog.Root
+	open={pendingDelete !== null}
+	onOpenChange={(open) => {
+		if (!open && !isSubmitting) pendingDelete = null;
+	}}
+>
+	<Dialog.Content class="max-w-sm">
+		{#if pendingDelete}
+			<Dialog.Header>
+				<Dialog.Title class="flex items-center gap-2 text-base font-bold text-destructive">
+					<AlertTriangle class="size-4 shrink-0" />
+					<span>{pendingDelete.title}</span>
+				</Dialog.Title>
+				<Dialog.Description class="pt-1 text-xs leading-relaxed text-muted-foreground">
+					{pendingDelete.description}
+				</Dialog.Description>
+			</Dialog.Header>
+
+			<form
+				method="POST"
+				action={pendingDelete.action}
+				class="flex justify-end gap-2 pt-3"
+				use:enhance={() => {
+					isSubmitting = true;
+					return async ({ update }) => {
+						await update();
+						isSubmitting = false;
+						pendingDelete = null;
+					};
+				}}
+			>
+				<input type="hidden" name="id" value={pendingDelete.id} />
+				<Button
+					type="button"
+					variant="outline"
+					size="sm"
+					disabled={isSubmitting}
+					onclick={() => (pendingDelete = null)}
+					class="text-xs"
+				>
+					Batal
+				</Button>
+				<Button
+					type="submit"
+					variant="destructive"
+					size="sm"
+					disabled={isSubmitting}
+					class="text-xs font-semibold"
+				>
+					{isSubmitting ? 'Menghapus...' : 'Ya, Hapus'}
+				</Button>
+			</form>
 		{/if}
 	</Dialog.Content>
 </Dialog.Root>
