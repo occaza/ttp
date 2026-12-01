@@ -497,17 +497,22 @@ export const actions: Actions = {
 		const qris_image_url = ((formData.get('qris_image_url') as string) || '').trim();
 		const qris_merchant_name = ((formData.get('qris_merchant_name') as string) || '').trim();
 
-		await updatePlatformSettings(locals.supabase, {
-			allow_provider_registration,
-			platform_name,
-			support_phone,
-			operational_status,
-			bank_name,
-			bank_account_number,
-			bank_account_holder,
-			qris_image_url,
-			qris_merchant_name
-		});
+		try {
+			await updatePlatformSettings(locals.supabase, {
+				allow_provider_registration,
+				platform_name,
+				support_phone,
+				operational_status,
+				bank_name,
+				bank_account_number,
+				bank_account_holder,
+				qris_image_url,
+				qris_merchant_name
+			});
+		} catch (err) {
+			const msg = err instanceof Error ? err.message : 'Gagal menyimpan pengaturan platform.';
+			return fail(500, { error: msg });
+		}
 
 		await recordAuditLog(locals.supabase, auth.user.id, auth.role, {
 			action: 'settings.updated',

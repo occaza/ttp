@@ -91,18 +91,20 @@ export async function updatePlatformSettings(
 	};
 
 	if (supabase) {
-		try {
-			for (const [key, value] of Object.entries(newSettings)) {
-				if (value !== undefined) {
-					await supabase.from('platform_settings').upsert({
-						key,
-						value: value as Json,
-						updated_at: new Date().toISOString()
-					});
-				}
+		const now = new Date().toISOString();
+		const rows = Object.entries(newSettings)
+			.filter(([, value]) => value !== undefined)
+			.map(([key, value]) => ({
+				key,
+				value: value as Json,
+				updated_at: now
+			}));
+
+		if (rows.length > 0) {
+			const { error } = await supabase.from('platform_settings').upsert(rows);
+			if (error) {
+				throw new Error(`Gagal menyimpan pengaturan ke database: ${error.message}`);
 			}
-		} catch {
-			// If table not present yet, cachedSettings still preserves state for current session
 		}
 	}
 
