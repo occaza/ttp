@@ -147,7 +147,7 @@
 	let attachmentType = $state<'receipt' | 'delivery_proof' | 'chat_image'>('receipt');
 	let evidenceNote = $state('');
 
-	let selectedMethod = $state<PaymentMethod>('cash_on_delivery');
+	let selectedMethod = $state<PaymentMethod>('qris_manual');
 	let payerName = $state('');
 	let paymentExternalRef = $state('');
 	let submittingPayment = $state(false);
@@ -164,11 +164,11 @@
 
 	$effect(() => {
 		if (p) {
-			selectedMethod = p.method;
+			selectedMethod = p.method === 'cash_on_delivery' ? 'qris_manual' : p.method;
 			payerName = p.payer_name || '';
 			paymentExternalRef = p.external_reference || '';
 		} else {
-			selectedMethod = 'cash_on_delivery';
+			selectedMethod = 'qris_manual';
 			payerName = o.recipient_name || '';
 		}
 		verifyAmount = String(expectedTotalAmount);
@@ -961,7 +961,7 @@
 							<div>
 								<h2 class="text-sm font-bold text-foreground">Pembayaran</h2>
 								<p class="text-[11px] text-muted-foreground">
-									{p ? PAYMENT_METHOD_LABELS[p.method].shortLabel : 'Pilih COD atau Transfer'}
+									{p ? PAYMENT_METHOD_LABELS[p.method].shortLabel : 'Transfer Bank atau QRIS'}
 								</p>
 							</div>
 						</div>
@@ -1009,8 +1009,8 @@
 							}}
 							class="space-y-3"
 						>
-							<div class="grid grid-cols-3 gap-2">
-								{#each Object.entries(PAYMENT_METHOD_LABELS) as [mKey, mMeta] (mKey)}
+							<div class="grid grid-cols-2 gap-2">
+								{#each Object.entries(PAYMENT_METHOD_LABELS).filter(([mKey]) => mKey !== 'cash_on_delivery') as [mKey, mMeta] (mKey)}
 									<label
 										class="flex cursor-pointer items-center justify-center rounded-lg border px-2 py-2 text-center text-xs transition-colors {selectedMethod ===
 										mKey
@@ -1029,52 +1029,36 @@
 								{/each}
 							</div>
 
-							{#if selectedMethod === 'cash_on_delivery'}
-								<div class="space-y-2.5">
-									<p class="text-xs text-muted-foreground">
-										Bayar tunai langsung saat barang sampai sesuai struk kasir.
-									</p>
-									<Button
-										type="submit"
-										size="sm"
-										disabled={submittingPayment}
-										class="h-9 w-full text-xs font-bold"
-									>
-										{submittingPayment ? 'Menyimpan...' : 'Pilih COD Tunai'}
-									</Button>
-								</div>
-							{:else}
-								<div class="space-y-2.5">
-									<Input
-										name="payer_name"
-										type="text"
-										bind:value={payerName}
-										placeholder="Nama pengirim rekening"
-										class="h-9 text-base sm:text-xs"
-									/>
-									<Input
-										name="external_reference"
-										type="text"
-										bind:value={paymentExternalRef}
-										placeholder="No. referensi (opsional)"
-										class="h-9 text-base sm:text-xs"
-									/>
-									<input
-										type="file"
-										name="proof_file"
-										accept="image/jpeg,image/png,image/webp,application/pdf"
-										class="block w-full text-xs text-muted-foreground file:mr-2.5 file:rounded-md file:border file:border-border file:bg-muted file:px-2.5 file:py-1.5 file:text-xs file:font-semibold file:text-foreground"
-									/>
-									<Button
-										type="submit"
-										size="sm"
-										disabled={submittingPayment}
-										class="h-9 w-full text-xs font-bold"
-									>
-										{submittingPayment ? 'Mengirim...' : 'Kirim Bukti'}
-									</Button>
-								</div>
-							{/if}
+							<div class="space-y-2.5">
+								<Input
+									name="payer_name"
+									type="text"
+									bind:value={payerName}
+									placeholder="Nama pengirim rekening / e-wallet"
+									class="h-9 text-base sm:text-xs"
+								/>
+								<Input
+									name="external_reference"
+									type="text"
+									bind:value={paymentExternalRef}
+									placeholder="No. referensi (opsional)"
+									class="h-9 text-base sm:text-xs"
+								/>
+								<input
+									type="file"
+									name="proof_file"
+									accept="image/jpeg,image/png,image/webp,application/pdf"
+									class="block w-full text-xs text-muted-foreground file:mr-2.5 file:rounded-md file:border file:border-border file:bg-muted file:px-2.5 file:py-1.5 file:text-xs file:font-semibold file:text-foreground"
+								/>
+								<Button
+									type="submit"
+									size="sm"
+									disabled={submittingPayment}
+									class="h-9 w-full text-xs font-bold"
+								>
+									{submittingPayment ? 'Mengirim...' : 'Kirim Bukti Pembayaran'}
+								</Button>
+							</div>
 						</form>
 					{/if}
 				</section>

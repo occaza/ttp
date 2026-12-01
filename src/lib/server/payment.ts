@@ -283,6 +283,10 @@ export async function submitCustomerPayment(
 		notes: params.notes
 	});
 
+	if (validated.method === 'cash_on_delivery') {
+		throw new Error('Metode bayar COD tidak tersedia. Gunakan Transfer Bank atau QRIS.');
+	}
+
 	const order = await getOrderDetails(supabase, validated.order_id);
 	if (!order) {
 		throw new Error(`Pesanan dengan ID "${validated.order_id}" tidak ditemukan.`);
@@ -347,11 +351,7 @@ export async function submitCustomerPayment(
 	const hasExternalRef = Boolean(validated.external_reference?.trim());
 	// Determine next status: unverified transfer proof ALWAYS becomes 'awaiting_verification', NEVER 'verified'
 	const nextStatus: PaymentStatus =
-		validated.method === 'cash_on_delivery'
-			? 'unpaid'
-			: hasNewProofFile || hasExternalRef || Boolean(uploadedPath)
-				? 'awaiting_verification'
-				: 'unpaid';
+		hasNewProofFile || hasExternalRef || Boolean(uploadedPath) ? 'awaiting_verification' : 'unpaid';
 
 	const expectedAmount = Number(order.actual_total ?? order.total_estimated ?? 0);
 	const now = new Date().toISOString();
@@ -451,7 +451,7 @@ export async function submitCustomerPayment(
 		message:
 			nextStatus === 'awaiting_verification'
 				? `Bukti pembayaran (${record.payment_reference}) dikirim dan menunggu verifikasi.`
-				: `Metode pembayaran dipilih: ${validated.method === 'cash_on_delivery' ? 'COD Tunai' : validated.method} (${record.payment_reference}).`,
+				: `Metode pembayaran dipilih: ${validated.method} (${record.payment_reference}).`,
 		isSystem: true
 	});
 
