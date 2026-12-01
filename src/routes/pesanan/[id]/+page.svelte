@@ -1005,7 +1005,7 @@
 						</p>
 					{/if}
 
-					{#if (showPaymentForm || !p) && (!p || (p.status !== 'verified' && p.status !== 'refunded'))}
+					{#if (showPaymentForm || !p || p.status === 'unpaid' || p.status === 'rejected') && (!p || (p.status !== 'verified' && p.status !== 'refunded'))}
 						<form
 							method="POST"
 							action="?/submitPayment"
