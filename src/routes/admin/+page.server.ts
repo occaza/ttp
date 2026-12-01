@@ -487,16 +487,26 @@ export const actions: Actions = {
 			formData.get('allow_provider_registration') === 'on' ||
 			formData.get('allow_provider_registration') === 'true';
 		const platform_name = (formData.get('platform_name') as string) || 'Titipin';
-		const support_phone = (formData.get('support_phone') as string) || '081234567890';
+		const support_phone = (formData.get('support_phone') as string) || '08161666202';
 		const rawStatus = (formData.get('operational_status') as string) || 'active';
 		const operational_status: 'active' | 'maintenance' | 'paused' =
 			rawStatus === 'maintenance' || rawStatus === 'paused' ? rawStatus : 'active';
+		const bank_name = ((formData.get('bank_name') as string) || '').trim();
+		const bank_account_number = ((formData.get('bank_account_number') as string) || '').trim();
+		const bank_account_holder = ((formData.get('bank_account_holder') as string) || '').trim();
+		const qris_image_url = ((formData.get('qris_image_url') as string) || '').trim();
+		const qris_merchant_name = ((formData.get('qris_merchant_name') as string) || '').trim();
 
 		await updatePlatformSettings(locals.supabase, {
 			allow_provider_registration,
 			platform_name,
 			support_phone,
-			operational_status
+			operational_status,
+			bank_name,
+			bank_account_number,
+			bank_account_holder,
+			qris_image_url,
+			qris_merchant_name
 		});
 
 		await recordAuditLog(locals.supabase, auth.user.id, auth.role, {

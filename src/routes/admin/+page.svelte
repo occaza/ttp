@@ -1797,6 +1797,78 @@
 								/>
 							</div>
 
+							<div class="space-y-3 border-t border-border/60 pt-4">
+								<div>
+									<h3 class="text-xs font-bold text-foreground">Rekening Bank &amp; QRIS Statis</h3>
+									<p class="text-[11px] text-muted-foreground">
+										Ditampilkan kepada pemesan saat memilih metode pembayaran Transfer Bank atau
+										QRIS.
+									</p>
+								</div>
+
+								<div class="grid gap-3 sm:grid-cols-3">
+									<div class="space-y-1.5">
+										<Label for="bank_name" class="text-xs font-semibold">Nama Bank</Label>
+										<Input
+											id="bank_name"
+											name="bank_name"
+											value={data.settings.bank_name}
+											placeholder="Contoh: BCA / BRI / Mandiri"
+											class="h-9 text-xs"
+										/>
+									</div>
+									<div class="space-y-1.5">
+										<Label for="bank_account_number" class="text-xs font-semibold">
+											Nomor Rekening
+										</Label>
+										<Input
+											id="bank_account_number"
+											name="bank_account_number"
+											value={data.settings.bank_account_number}
+											placeholder="Contoh: 1234567890"
+											class="h-9 text-xs tabular-nums"
+										/>
+									</div>
+									<div class="space-y-1.5">
+										<Label for="bank_account_holder" class="text-xs font-semibold">Atas Nama</Label>
+										<Input
+											id="bank_account_holder"
+											name="bank_account_holder"
+											value={data.settings.bank_account_holder}
+											placeholder="Nama pemilik rekening"
+											class="h-9 text-xs"
+										/>
+									</div>
+								</div>
+
+								<div class="grid gap-3 sm:grid-cols-2">
+									<div class="space-y-1.5">
+										<Label for="qris_image_url" class="text-xs font-semibold">
+											URL Gambar QRIS Statis
+										</Label>
+										<Input
+											id="qris_image_url"
+											name="qris_image_url"
+											value={data.settings.qris_image_url}
+											placeholder="https://... atau /qris.png (upload via Media)"
+											class="h-9 text-xs"
+										/>
+									</div>
+									<div class="space-y-1.5">
+										<Label for="qris_merchant_name" class="text-xs font-semibold">
+											Nama Merchant QRIS (Opsional)
+										</Label>
+										<Input
+											id="qris_merchant_name"
+											name="qris_merchant_name"
+											value={data.settings.qris_merchant_name}
+											placeholder="Contoh: Titipin Store / Warung ..."
+											class="h-9 text-xs"
+										/>
+									</div>
+								</div>
+							</div>
+
 							<div class="pt-1">
 								<Button
 									type="submit"

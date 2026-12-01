@@ -22,6 +22,7 @@ import {
 	submitOrderReview
 } from '#lib/server/review_earnings.js';
 import { createDispute, getDisputesForOrder } from '#lib/server/admin.js';
+import { getPlatformSettings } from '#lib/server/settings.js';
 import type { OrderStatus, PaymentMethod } from '#lib/types/database.types.js';
 
 export const load: PageServerLoad = async ({ params, locals }) => {
@@ -48,12 +49,13 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 		throw redirect(302, `/pesanan/${order.order_number}`);
 	}
 
-	const [messages, attachments, payment, review, disputes] = await Promise.all([
+	const [messages, attachments, payment, review, disputes, platformSettings] = await Promise.all([
 		getOrderMessages(locals.supabase, order.id),
 		getOrderAttachments(locals.supabase, order.id),
 		getPaymentByOrderId(locals.supabase, order.id),
 		getOrderReview(locals.supabase, order.id),
-		getDisputesForOrder(locals.supabase, order.id)
+		getDisputesForOrder(locals.supabase, order.id),
+		getPlatformSettings(locals.supabase)
 	]);
 
 	const reviewEligibility = checkReviewEligibilityFromOrder(auth.user.id, order, review);
@@ -69,6 +71,13 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 		review,
 		reviewEligibility,
 		disputes,
+		paymentInfo: {
+			bank_name: platformSettings.bank_name,
+			bank_account_number: platformSettings.bank_account_number,
+			bank_account_holder: platformSettings.bank_account_holder,
+			qris_image_url: platformSettings.qris_image_url,
+			qris_merchant_name: platformSettings.qris_merchant_name
+		},
 		isCustomer,
 		isProvider,
 		isAdmin

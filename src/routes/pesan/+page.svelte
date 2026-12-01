@@ -16,7 +16,8 @@
 		ArrowLeft,
 		Pencil,
 		Phone,
-		User
+		User,
+		MessageSquare
 	} from 'lucide-svelte';
 
 	let { data, form }: { data: PageData; form: ActionData } = $props();
@@ -180,6 +181,65 @@
 			0
 		)
 	);
+
+	function sendViaWhatsApp() {
+		const validItems = items.filter((it) => it.name.trim().length > 0);
+		if (!originName.trim()) {
+			toast.error('Isi nama tempat atau titik awal terlebih dahulu.');
+			return;
+		}
+		if (validItems.length === 0) {
+			toast.error('Isi minimal satu kebutuhan atau barang pesanan.');
+			return;
+		}
+		const targetAddress = resolvedAddressText.trim();
+		const targetName =
+			selectedAddressId !== 'manual' && selectedSavedAddress
+				? selectedSavedAddress.recipient_name
+				: recipientName.trim();
+		const targetPhone =
+			selectedAddressId !== 'manual' && selectedSavedAddress
+				? selectedSavedAddress.recipient_phone
+				: recipientPhone.trim();
+
+		if (!targetAddress) {
+			toast.error('Isi alamat tujuan pengantaran terlebih dahulu.');
+			return;
+		}
+
+		const itemLines = validItems
+			.map((it, idx) => {
+				const notePart = it.notes.trim() ? ` (${it.notes.trim()})` : '';
+				const pricePart =
+					Number(it.estimated_price) > 0
+						? ` ~Rp ${Number(it.estimated_price).toLocaleString('id-ID')}`
+						: '';
+				return `${idx + 1}. ${it.name.trim()} - ${it.quantity} ${it.unit}${pricePart}${notePart}`;
+			})
+			.join('\n');
+
+		const lines = [
+			'Halo Titipin, saya mau buat pesanan:',
+			'',
+			`Layanan/Titik Awal: ${originName.trim()}${originAddress.trim() ? ` (${originAddress.trim()})` : ''}`,
+			'',
+			'Daftar Kebutuhan:',
+			itemLines,
+			'',
+			`Penerima: ${targetName || '-'} (${targetPhone || '-'})`,
+			`Alamat Tujuan: ${targetAddress}`,
+			customerNotes.trim() ? `Catatan: ${customerNotes.trim()}` : '',
+			`Estimasi Biaya Jasa: Rp ${totalServiceFee.toLocaleString('id-ID')}`
+		]
+			.filter(Boolean)
+			.join('\n');
+
+		window.open(
+			`https://wa.me/628161666202?text=${encodeURIComponent(lines)}`,
+			'_blank',
+			'noopener,noreferrer'
+		);
+	}
 </script>
 
 <svelte:head>
@@ -197,9 +257,7 @@
 		</a>
 		<div class="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
 			<div>
-				<h1 class="text-2xl font-black tracking-[-0.025em] text-foreground sm:text-3xl">
-					Buat Pesanan
-				</h1>
+				<h1 class="text-2xl font-black tracking-tight text-foreground sm:text-3xl">Buat Pesanan</h1>
 				<p class="mt-1 text-sm text-muted-foreground">
 					Isi rincian kebutuhan dan tujuan pengantaran. Pembayaran dilakukan via Transfer Bank atau
 					QRIS.
@@ -628,9 +686,20 @@
 					QRIS setelah pesanan dibuat.
 				</p>
 
-				<Button type="submit" disabled={isSubmitting} class="h-11 w-full text-xs font-bold">
-					{isSubmitting ? 'Memproses Pesanan...' : 'Kirim Pesanan'}
-				</Button>
+				<div class="space-y-2">
+					<Button type="submit" disabled={isSubmitting} class="h-11 w-full text-xs font-bold">
+						{isSubmitting ? 'Memproses Pesanan...' : 'Kirim Pesanan via Web'}
+					</Button>
+					<Button
+						type="button"
+						variant="outline"
+						onclick={sendViaWhatsApp}
+						class="h-10 w-full gap-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-500/10 hover:text-emerald-800 dark:text-emerald-300"
+					>
+						<MessageSquare class="size-3.5" />
+						<span>Pesan via WhatsApp</span>
+					</Button>
+				</div>
 			</div>
 		</aside>
 	</form>

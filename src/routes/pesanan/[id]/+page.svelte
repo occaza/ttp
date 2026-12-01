@@ -14,6 +14,7 @@
 		Check,
 		CheckCircle2,
 		Clock,
+		Copy,
 		FileText,
 		MapPin,
 		MessageSquare,
@@ -135,6 +136,15 @@
 		);
 		return `https://wa.me/628161666202?text=${msg}`;
 	});
+
+	async function copyBankAccount(accountNumber: string) {
+		try {
+			await navigator.clipboard.writeText(accountNumber);
+			toast.success('Nomor rekening disalin.');
+		} catch {
+			toast.error('Gagal menyalin nomor rekening.');
+		}
+	}
 
 	// Local UI state
 	let isCancelling = $state(false);
@@ -1028,6 +1038,68 @@
 									</label>
 								{/each}
 							</div>
+
+							{#if selectedMethod === 'bank_transfer'}
+								{#if data.paymentInfo?.bank_account_number}
+									<div
+										class="space-y-1.5 rounded-lg border border-border/80 bg-muted/30 p-3 text-xs"
+									>
+										<p class="font-semibold text-muted-foreground">Rekening Tujuan Transfer</p>
+										<div class="flex items-center justify-between gap-2">
+											<div>
+												<p class="font-bold text-foreground">
+													{data.paymentInfo.bank_name || 'Transfer Bank'} &middot;
+													<span class="font-mono tabular-nums">
+														{data.paymentInfo.bank_account_number}
+													</span>
+												</p>
+												{#if data.paymentInfo.bank_account_holder}
+													<p class="text-[11px] text-muted-foreground">
+														a.n. {data.paymentInfo.bank_account_holder}
+													</p>
+												{/if}
+											</div>
+											<Button
+												type="button"
+												variant="outline"
+												size="sm"
+												onclick={() => copyBankAccount(data.paymentInfo.bank_account_number)}
+												class="h-7 gap-1 px-2 text-[11px]"
+											>
+												<Copy class="size-3" />
+												<span>Salin</span>
+											</Button>
+										</div>
+									</div>
+								{:else}
+									<p class="rounded-lg bg-muted/40 p-2.5 text-xs text-muted-foreground">
+										Nomor rekening tujuan dapat ditanyakan langsung ke kurir melalui chat.
+									</p>
+								{/if}
+							{:else if selectedMethod === 'qris_manual'}
+								{#if data.paymentInfo?.qris_image_url}
+									<div
+										class="space-y-2 rounded-lg border border-border/80 bg-muted/20 p-3 text-center text-xs"
+									>
+										{#if data.paymentInfo.qris_merchant_name}
+											<p class="font-bold text-foreground">{data.paymentInfo.qris_merchant_name}</p>
+										{/if}
+										<img
+											src={data.paymentInfo.qris_image_url}
+											alt={data.paymentInfo.qris_merchant_name || 'QRIS Pembayaran Titipin'}
+											class="mx-auto max-h-60 w-auto rounded-lg border border-border/60 bg-white p-1.5"
+										/>
+										<p class="text-[11px] text-muted-foreground">
+											Scan QRIS di atas, lalu unggah bukti bayar di bawah ini.
+										</p>
+									</div>
+								{:else}
+									<p class="rounded-lg bg-muted/40 p-2.5 text-xs text-muted-foreground">
+										QRIS belum diatur di sistem. Minta kode QRIS ke kurir melalui chat atau
+										WhatsApp.
+									</p>
+								{/if}
+							{/if}
 
 							<div class="space-y-2.5">
 								<Input
