@@ -1,11 +1,13 @@
 <script lang="ts">
 	import type { PageData, ActionData } from './$types';
 	import { enhance } from '$app/forms';
+	import { resolve } from '$app/paths';
+	import { toast } from 'svelte-sonner';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Select } from '#lib/components/ui/select/index.js';
 	import { Textarea } from '#lib/components/ui/textarea/index.js';
-	import { Plus, Trash2, AlertCircle } from 'lucide-svelte';
+	import { Plus, Trash2, AlertCircle, MapPin, Store, ArrowLeft, ChevronDown } from 'lucide-svelte';
 
 	let { data, form }: { data: PageData; form: ActionData } = $props();
 
@@ -29,6 +31,7 @@
 	let customerNotes = $state('');
 	let isSubmitting = $state(false);
 	let initialized = $state(false);
+	let showServicePicker = $state(false);
 
 	let items = $state<ItemInput[]>([
 		{
@@ -47,6 +50,7 @@
 
 		selectedCategoryId = data.initialCategoryId || data.categories[0]?.id || 'custom';
 		selectedServiceId = data.selectedService?.id || 'custom';
+		showServicePicker = !data.selectedService;
 		originName = data.defaultOrigin || data.selectedService?.title || '';
 		originAddress =
 			data.selectedService?.store_location || data.selectedService?.coverage_area || '';
@@ -54,6 +58,14 @@
 			data.addresses.find((a) => a.is_primary)?.id || data.addresses[0]?.id || 'manual';
 		recipientName = data.profile?.full_name || '';
 		recipientPhone = data.profile?.phone || '';
+	});
+
+	let lastFormError: string | undefined = undefined;
+	$effect(() => {
+		if (form?.error && form.error !== lastFormError) {
+			lastFormError = form.error;
+			toast.error(form.error);
+		}
 	});
 
 	const categoryOptions = $derived([
@@ -162,13 +174,26 @@
 	<title>Buat Pesanan - Titipin</title>
 </svelte:head>
 
-<div class="mx-auto max-w-5xl space-y-8 px-4 py-8 sm:px-6 sm:py-10">
-	<header class="max-w-2xl space-y-2 border-b border-border/70 pb-5">
-		<h1 class="text-2xl font-black tracking-tight text-foreground sm:text-3xl">Buat Pesanan</h1>
-		<p class="text-sm leading-relaxed text-muted-foreground">
-			Pilih layanan atau tulis lokasi tujuan, rincian kebutuhan, dan alamat pengantaran Anda.
-		</p>
-	</header>
+<div class="mx-auto max-w-5xl space-y-6 px-4 pt-6 pb-24 sm:px-6 sm:py-10 md:pb-12">
+	<!-- Top Navigation & Page Header -->
+	<div class="space-y-3 border-b border-border/70 pb-5">
+		<a
+			href={resolve('/kategori')}
+			class="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground transition-colors hover:text-foreground"
+		>
+			<ArrowLeft class="size-3.5" />
+			<span>Kembali ke Daftar Layanan</span>
+		</a>
+		<div class="max-w-2xl space-y-1">
+			<h1 class="text-2xl font-black tracking-[-0.025em] text-foreground sm:text-3xl">
+				Buat Pesanan
+			</h1>
+			<p class="text-sm leading-relaxed text-muted-foreground">
+				Lengkapi lokasi awal, daftar kebutuhan, dan tujuan pengantaran agar kurir langsung memproses
+				pesanan Anda.
+			</p>
+		</div>
+	</div>
 
 	{#if form?.error}
 		<div
@@ -213,44 +238,83 @@
 		<input type="hidden" name="destination_address_text" value={resolvedAddressText} />
 		<input type="hidden" name="items_json" value={JSON.stringify(items)} />
 
-		<!-- Main Form Workspace (8 cols) -->
-		<div class="space-y-6 lg:col-span-8">
-			<!-- 1. Service & Origin -->
-			<section class="space-y-4 rounded-2xl border border-border bg-card p-5 sm:p-6">
-				<div class="border-b border-border/60 pb-3">
-					<h2 class="text-sm font-bold text-foreground">Layanan &amp; Lokasi Awal</h2>
-					<p class="mt-0.5 text-xs text-muted-foreground">
-						Pilih kategori layanan dan titik tempat pembelian atau penjemputan
-					</p>
+		<!-- Main Form Workspace (8 cols, open hairline sections) -->
+		<div class="space-y-8 lg:col-span-8">
+			<!-- 1. Layanan & Lokasi Awal -->
+			<section class="space-y-4">
+				<div class="flex items-center justify-between gap-2">
+					<div>
+						<h2 class="text-base font-bold text-foreground">Layanan &amp; Titik Awal</h2>
+						<p class="text-xs text-muted-foreground">
+							Tentukan jenis layanan dan tempat pembelian atau penjemputan
+						</p>
+					</div>
+					{#if activeService && !showServicePicker}
+						<button
+							type="button"
+							onclick={() => (showServicePicker = true)}
+							class="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
+						>
+							<span>Ganti layanan</span>
+							<ChevronDown class="size-3.5" />
+						</button>
+					{/if}
 				</div>
+
+				{#if activeService && !showServicePicker}
+					<div
+						class="flex flex-col justify-between gap-3 rounded-xl border border-primary/25 bg-primary/5 px-4 py-3.5 sm:flex-row sm:items-center"
+					>
+						<div class="min-w-0 space-y-1">
+							<div class="flex items-center gap-2">
+								<Store class="size-4 shrink-0 text-primary" />
+								<p class="truncate text-sm font-bold text-foreground">{activeService.title}</p>
+							</div>
+							<p class="flex items-center gap-1.5 text-xs text-muted-foreground">
+								<MapPin class="size-3.5 shrink-0 text-primary/80" />
+								<span class="truncate">
+									{activeService.store_location || activeService.coverage_area}
+								</span>
+							</p>
+						</div>
+						<div class="shrink-0 text-left sm:text-right">
+							<span class="block text-[11px] text-muted-foreground">Tarif layanan</span>
+							<span class="text-sm font-extrabold text-primary tabular-nums">
+								Rp {Number(activeService.base_fee).toLocaleString(
+									'id-ID'
+								)}/{activeService.price_unit ?? 'pesanan'}
+							</span>
+						</div>
+					</div>
+				{:else}
+					<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+						<div class="space-y-1.5">
+							<label for="order-category" class="block text-xs font-semibold text-foreground">
+								Kategori Layanan
+							</label>
+							<Select
+								id="order-category"
+								value={selectedCategoryId}
+								options={categoryOptions}
+								onchange={handleCategoryChange}
+							/>
+						</div>
+
+						<div class="space-y-1.5">
+							<label for="order-service" class="block text-xs font-semibold text-foreground">
+								Pilihan Layanan
+							</label>
+							<Select
+								id="order-service"
+								value={selectedServiceId}
+								options={serviceOptions}
+								onchange={handleServiceChange}
+							/>
+						</div>
+					</div>
+				{/if}
 
 				<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-					<div class="space-y-1.5">
-						<label for="order-category" class="block text-xs font-semibold text-foreground">
-							Kategori Layanan
-						</label>
-						<Select
-							id="order-category"
-							value={selectedCategoryId}
-							options={categoryOptions}
-							onchange={handleCategoryChange}
-						/>
-					</div>
-
-					<div class="space-y-1.5">
-						<label for="order-service" class="block text-xs font-semibold text-foreground">
-							Pilihan Layanan
-						</label>
-						<Select
-							id="order-service"
-							value={selectedServiceId}
-							options={serviceOptions}
-							onchange={handleServiceChange}
-						/>
-					</div>
-				</div>
-
-				<div class="space-y-3 border-t border-border/50 pt-4">
 					<div class="space-y-1.5">
 						<label for="origin_name" class="block text-xs font-semibold text-foreground">
 							Nama Tempat / Toko / Titik Awal <span class="text-destructive">*</span>
@@ -260,9 +324,9 @@
 							name="origin_name"
 							type="text"
 							bind:value={originName}
-							placeholder="Contoh: Mie Gacoan Makamhaji, Roti Sajiyem, Kantor Kelurahan"
+							placeholder="Contoh: Mie Gacoan Makamhaji, Roti Sajiyem"
 							required
-							class="text-base sm:text-xs"
+							class="h-10 text-base sm:h-9 sm:text-xs"
 						/>
 					</div>
 
@@ -275,20 +339,20 @@
 							name="origin_address"
 							type="text"
 							bind:value={originAddress}
-							placeholder="Contoh: Sebelah barat stasiun, depan minimarket"
-							class="text-base sm:text-xs"
+							placeholder="Contoh: Sebelah barat stasiun"
+							class="h-10 text-base sm:h-9 sm:text-xs"
 						/>
 					</div>
 				</div>
 			</section>
 
-			<!-- 2. Order Items / Details -->
-			<section class="space-y-4 rounded-2xl border border-border bg-card p-5 sm:p-6">
-				<div class="flex items-center justify-between gap-3 border-b border-border/60 pb-3">
+			<!-- 2. Rincian Pesanan (Hairline-divided rows, zero nested cards) -->
+			<section class="space-y-4 border-t border-border/70 pt-6">
+				<div class="flex items-center justify-between gap-3">
 					<div>
-						<h2 class="text-sm font-bold text-foreground">Rincian Pesanan</h2>
-						<p class="mt-0.5 text-xs text-muted-foreground">
-							Tuliskan daftar barang, dokumen, atau pekerjaan yang diminta
+						<h2 class="text-base font-bold text-foreground">Rincian Pesanan</h2>
+						<p class="text-xs text-muted-foreground">
+							Daftar barang, dokumen, atau pekerjaan yang diminta
 						</p>
 					</div>
 
@@ -297,28 +361,29 @@
 						variant="outline"
 						size="sm"
 						onclick={addItem}
-						class="gap-1.5 text-xs"
+						class="h-9 gap-1.5 text-xs font-semibold"
 					>
 						<Plus class="size-3.5" />
 						<span>Tambah Baris</span>
 					</Button>
 				</div>
 
-				<div class="space-y-3">
+				<div class="divide-y divide-border/60 rounded-xl border border-border bg-card">
 					{#each items as item, index (item.id)}
-						<div class="space-y-3 rounded-xl border border-border/70 bg-muted/20 p-4">
+						<div class="space-y-3 p-4 sm:p-5">
 							<div class="flex items-center justify-between">
-								<span class="text-xs font-bold text-foreground tabular-nums">
-									Item {index + 1}
+								<span class="text-xs font-bold text-muted-foreground tabular-nums">
+									Item #{index + 1}
 								</span>
 								{#if items.length > 1}
 									<button
 										type="button"
 										onclick={() => removeItem(index)}
 										aria-label="Hapus item {index + 1}"
-										class="inline-flex min-h-8 min-w-8 items-center justify-center rounded-lg text-destructive/80 transition-colors hover:bg-destructive/10 hover:text-destructive"
+										class="inline-flex h-8 items-center gap-1 rounded-md px-2 text-xs font-medium text-destructive/80 transition-colors hover:bg-destructive/10 hover:text-destructive"
 									>
-										<Trash2 class="size-4" />
+										<Trash2 class="size-3.5" />
+										<span>Hapus</span>
 									</button>
 								{/if}
 							</div>
@@ -335,42 +400,44 @@
 										id={`item-name-${index}`}
 										type="text"
 										bind:value={item.name}
-										placeholder="Contoh: Mie Suit Level 1, Amplop Dokumen, Survey Lokasi"
+										placeholder="Contoh: Mie Suit Level 1, Amplop Dokumen"
 										required
-										class="text-base sm:text-xs"
+										class="h-10 text-base sm:h-9 sm:text-xs"
 									/>
 								</div>
 
-								<div class="sm:col-span-2">
-									<label
-										for={`item-qty-${index}`}
-										class="mb-1 block text-xs font-semibold text-foreground"
-									>
-										Jumlah
-									</label>
-									<Input
-										id={`item-qty-${index}`}
-										type="number"
-										min="1"
-										bind:value={item.quantity}
-										class="text-base tabular-nums sm:text-xs"
-									/>
-								</div>
+								<div class="grid grid-cols-2 gap-3 sm:col-span-5">
+									<div>
+										<label
+											for={`item-qty-${index}`}
+											class="mb-1 block text-xs font-semibold text-foreground"
+										>
+											Jumlah
+										</label>
+										<Input
+											id={`item-qty-${index}`}
+											type="number"
+											min="1"
+											bind:value={item.quantity}
+											class="h-10 text-base tabular-nums sm:h-9 sm:text-xs"
+										/>
+									</div>
 
-								<div class="sm:col-span-3">
-									<label
-										for={`item-unit-${index}`}
-										class="mb-1 block text-xs font-semibold text-foreground"
-									>
-										Satuan
-									</label>
-									<Input
-										id={`item-unit-${index}`}
-										type="text"
-										bind:value={item.unit}
-										placeholder="pcs / porsi / jam"
-										class="text-base sm:text-xs"
-									/>
+									<div>
+										<label
+											for={`item-unit-${index}`}
+											class="mb-1 block text-xs font-semibold text-foreground"
+										>
+											Satuan
+										</label>
+										<Input
+											id={`item-unit-${index}`}
+											type="text"
+											bind:value={item.unit}
+											placeholder="pcs / porsi / jam"
+											class="h-10 text-base sm:h-9 sm:text-xs"
+										/>
+									</div>
 								</div>
 							</div>
 
@@ -388,8 +455,8 @@
 										min="0"
 										step="500"
 										bind:value={item.estimated_price}
-										placeholder="0 jika tidak ada belanja barang"
-										class="text-base tabular-nums sm:text-xs"
+										placeholder="0 jika tanpa belanja"
+										class="h-10 text-base tabular-nums sm:h-9 sm:text-xs"
 									/>
 								</div>
 
@@ -405,7 +472,7 @@
 										type="text"
 										bind:value={item.notes}
 										placeholder="Contoh: Tanpa seledri, titip foto lokasi"
-										class="text-base sm:text-xs"
+										class="h-10 text-base sm:h-9 sm:text-xs"
 									/>
 								</div>
 							</div>
@@ -414,12 +481,12 @@
 				</div>
 			</section>
 
-			<!-- 3. Destination & Recipient -->
-			<section class="space-y-4 rounded-2xl border border-border bg-card p-5 sm:p-6">
-				<div class="border-b border-border/60 pb-3">
-					<h2 class="text-sm font-bold text-foreground">Tujuan Pengantaran &amp; Penerima</h2>
-					<p class="mt-0.5 text-xs text-muted-foreground">
-						Pilih alamat tersimpan atau masukkan alamat tujuan secara langsung
+			<!-- 3. Tujuan Pengantaran & Penerima -->
+			<section class="space-y-4 border-t border-border/70 pt-6">
+				<div>
+					<h2 class="text-base font-bold text-foreground">Tujuan Pengantaran &amp; Penerima</h2>
+					<p class="text-xs text-muted-foreground">
+						Pilih alamat tersimpan atau masukkan alamat pengantaran secara langsung
 					</p>
 				</div>
 
@@ -433,7 +500,7 @@
 				{/if}
 
 				{#if selectedAddressId === 'manual' || data.addresses.length === 0}
-					<div class="space-y-3 border-t border-border/50 pt-4">
+					<div class="space-y-3 pt-1">
 						<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
 							<div class="space-y-1.5">
 								<label for="recipient_name" class="block text-xs font-semibold text-foreground">
@@ -446,7 +513,7 @@
 									bind:value={recipientName}
 									placeholder="Nama lengkap penerima"
 									required
-									class="text-base sm:text-xs"
+									class="h-10 text-base sm:h-9 sm:text-xs"
 								/>
 							</div>
 							<div class="space-y-1.5">
@@ -460,7 +527,7 @@
 									bind:value={recipientPhone}
 									placeholder="08xxxxxxxxxx"
 									required
-									class="text-base tabular-nums sm:text-xs"
+									class="h-10 text-base tabular-nums sm:h-9 sm:text-xs"
 								/>
 							</div>
 						</div>
@@ -481,7 +548,7 @@
 					</div>
 				{/if}
 
-				<div class="space-y-1.5 border-t border-border/50 pt-4">
+				<div class="space-y-1.5">
 					<label for="customer_notes" class="block text-xs font-semibold text-foreground">
 						Catatan untuk Petugas (Opsional)
 					</label>
@@ -491,22 +558,20 @@
 						type="text"
 						bind:value={customerNotes}
 						placeholder="Contoh: Hubungi sebelum berangkat, titipkan di pos depan"
-						class="text-base sm:text-xs"
+						class="h-10 text-base sm:h-9 sm:text-xs"
 					/>
 				</div>
 			</section>
 		</div>
 
-		<!-- Sticky Cost Summary (4 cols) -->
+		<!-- Sticky Cost Summary (4 cols, single elevated transaction card) -->
 		<aside class="lg:sticky lg:top-20 lg:col-span-4 lg:self-start">
-			<div class="space-y-4 rounded-2xl border border-border bg-card p-5 sm:p-6">
+			<div class="space-y-4 rounded-xl border border-border bg-card p-5 shadow-xs">
 				<div class="border-b border-border/60 pb-3">
 					<h2 class="text-sm font-bold text-foreground">Ringkasan Biaya</h2>
-					{#if activeService}
-						<p class="mt-0.5 truncate text-xs text-muted-foreground">{activeService.title}</p>
-					{:else}
-						<p class="mt-0.5 text-xs text-muted-foreground">{data.pricingRule.name}</p>
-					{/if}
+					<p class="mt-0.5 truncate text-xs text-muted-foreground">
+						{activeService ? activeService.title : data.pricingRule.name}
+					</p>
 				</div>
 
 				<dl class="space-y-2.5 text-xs">
@@ -545,9 +610,7 @@
 					{/if}
 				</dl>
 
-				<p
-					class="rounded-xl border border-border/70 bg-muted/30 p-3 text-xs leading-relaxed text-muted-foreground"
-				>
+				<p class="border-t border-border/60 pt-3 text-xs leading-relaxed text-muted-foreground">
 					Jika ada pembelian barang di lokasi, total belanja dibayarkan sesuai nota asli.
 				</p>
 
