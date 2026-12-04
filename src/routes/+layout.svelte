@@ -105,16 +105,17 @@
 
 				<!-- Desktop Main Navigation -->
 				<nav
-					class="hidden items-center gap-5 text-xs font-medium text-muted-foreground md:flex"
+					class="hidden items-center gap-6 text-xs font-medium text-muted-foreground md:flex"
 					aria-label="Navigasi Utama"
 				>
 					<a
-						href={resolve('/layanan')}
-						class="transition-colors hover:text-foreground {currentPath.startsWith('/layanan')
+						href={resolve('/kategori')}
+						class="transition-colors hover:text-foreground {currentPath.startsWith('/kategori') ||
+						currentPath.startsWith('/layanan')
 							? 'font-semibold text-foreground'
 							: ''}"
 					>
-						Cari Layanan
+						Layanan
 					</a>
 					<a
 						href={resolve('/pesan')}
@@ -123,21 +124,10 @@
 							? 'font-semibold text-foreground'
 							: ''}"
 					>
-						Pesan Jastip
-					</a>
-					<a
-						href="{resolve('/')}#eksplor"
-						class="transition-colors hover:text-foreground {currentPath.startsWith('/kategori')
-							? 'font-semibold text-foreground'
-							: ''}"
-					>
-						Kategori
+						Buat Pesanan
 					</a>
 					<a href="{resolve('/')}#carakerja" class="transition-colors hover:text-foreground">
 						Cara Kerja
-					</a>
-					<a href="{resolve('/')}#keunggulan" class="transition-colors hover:text-foreground">
-						Keunggulan
 					</a>
 					<a
 						href={resolve('/blog')}

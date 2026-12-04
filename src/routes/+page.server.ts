@@ -9,7 +9,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 			.order('sort_order', { ascending: true }),
 		locals.supabase
 			.from('provider_services')
-			.select('category_id, title')
+			.select('id, category_id, title, store_location, base_fee, price_unit, coverage_area')
 			.eq('is_active', true)
 			.order('created_at', { ascending: false })
 			.limit(30)
@@ -27,6 +27,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 
 	return {
 		categories: categories ?? [],
+		featuredServices: (services ?? []).slice(0, 5),
 		serviceExamplesByCategory
 	};
 };
