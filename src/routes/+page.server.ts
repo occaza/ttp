@@ -4,7 +4,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 	const [{ data: categories }, { data: services }] = await Promise.all([
 		locals.supabase
 			.from('service_categories')
-			.select('*')
+			.select('id, name, slug, description, icon, sort_order')
 			.eq('is_active', true)
 			.order('sort_order', { ascending: true }),
 		locals.supabase
@@ -15,19 +15,8 @@ export const load: PageServerLoad = async ({ locals }) => {
 			.limit(30)
 	]);
 
-	const serviceExamplesByCategory: Record<string, string[]> = {};
-	for (const svc of services || []) {
-		if (!serviceExamplesByCategory[svc.category_id]) {
-			serviceExamplesByCategory[svc.category_id] = [];
-		}
-		if (serviceExamplesByCategory[svc.category_id].length < 3) {
-			serviceExamplesByCategory[svc.category_id].push(svc.title);
-		}
-	}
-
 	return {
 		categories: categories ?? [],
-		featuredServices: (services ?? []).slice(0, 5),
-		serviceExamplesByCategory
+		services: services ?? []
 	};
 };
