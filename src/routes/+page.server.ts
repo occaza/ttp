@@ -12,7 +12,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 			.select('id, category_id, title, store_location, base_fee, price_unit, coverage_area')
 			.eq('is_active', true)
 			.order('created_at', { ascending: false })
-			.limit(30)
+			.limit(36)
 	]);
 
 	return {

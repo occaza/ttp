@@ -17,6 +17,7 @@ export const load: LayoutLoad = ({ data, depends }) => {
 		role: data.role,
 		unreadNotificationCount: data.unreadNotificationCount,
 		activePromo: data.activePromo,
+		supportPhone: data.supportPhone,
 		publishedPages: data.publishedPages
 	};
 };

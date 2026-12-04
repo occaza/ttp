@@ -109,6 +109,14 @@
 					aria-label="Navigasi Utama"
 				>
 					<a
+						href={resolve('/')}
+						class="transition-colors hover:text-foreground {isHome
+							? 'font-semibold text-foreground'
+							: ''}"
+					>
+						Beranda
+					</a>
+					<a
 						href={resolve('/kategori')}
 						class="transition-colors hover:text-foreground {currentPath.startsWith('/kategori') ||
 						currentPath.startsWith('/layanan')
@@ -117,17 +125,11 @@
 					>
 						Layanan
 					</a>
-					<a
-						href={resolve('/pesan')}
-						class="transition-colors hover:text-foreground {currentPath.startsWith('/pesan') &&
-						!currentPath.startsWith('/pesanan')
-							? 'font-semibold text-foreground'
-							: ''}"
-					>
-						Buat Pesanan
-					</a>
 					<a href="{resolve('/')}#carakerja" class="transition-colors hover:text-foreground">
 						Cara Kerja
+					</a>
+					<a href="{resolve('/')}#area" class="transition-colors hover:text-foreground">
+						Area Layanan
 					</a>
 					<a
 						href={resolve('/blog')}
@@ -216,13 +218,14 @@
 		{@render children()}
 	</main>
 
-	<!-- Clean Footer -->
+	<!-- Clean Responsive Footer -->
 	<footer
-		class="hidden border-t border-border/50 bg-card/40 py-10 text-xs text-muted-foreground md:block"
+		class="border-t border-border/60 bg-card/50 pt-10 pb-24 text-xs text-muted-foreground md:pb-10"
 	>
 		<div class="mx-auto max-w-6xl px-4 sm:px-6">
-			<div class="grid grid-cols-12 gap-8 pb-8">
-				<div class="col-span-5 space-y-3">
+			<div class="grid grid-cols-1 gap-8 pb-8 sm:grid-cols-2 lg:grid-cols-12">
+				<!-- Brand Information -->
+				<div class="space-y-3 lg:col-span-4">
 					<div class="flex items-center gap-2">
 						<div
 							class="flex size-6 items-center justify-center rounded-md bg-primary text-[11px] font-black text-primary-foreground"
@@ -231,57 +234,101 @@
 						</div>
 						<span class="text-sm font-bold text-foreground">Titipin Indonesia</span>
 					</div>
-					<p class="max-w-sm text-xs leading-relaxed text-muted-foreground">
-						Layanan jasa titip belanja &amp; pengantaran lokal di area Gatak, Kartasura, dan
-						sekitarnya.
+					<p class="max-w-xs text-xs leading-relaxed text-muted-foreground">
+						Platform layanan lokal on-demand untuk titip beli, pengantaran barang, dan bantuan
+						harian di Gatak dan sekitarnya.
 					</p>
-					<div class="flex items-center gap-2 pt-1 text-xs text-muted-foreground">
-						<ShieldCheck class="size-4 text-primary" />
-						<span>Harga belanja sesuai nota toko</span>
+					<div class="flex items-center gap-2 text-xs text-muted-foreground">
+						<ShieldCheck class="size-4 shrink-0 text-primary" />
+						<span>Tarif jasa transparan, belanja sesuai nota asli</span>
 					</div>
 				</div>
 
-				<div class="col-span-4 space-y-2">
+				<!-- Navigation -->
+				<div class="space-y-2.5 lg:col-span-2">
 					<p class="font-bold text-foreground">Navigasi</p>
-					<ul class="space-y-1.5 text-xs">
+					<ul class="space-y-1.5">
 						<li>
-							<a href="{resolve('/')}#eksplor" class="transition-colors hover:text-primary">
-								Kategori Layanan
+							<a href={resolve('/')} class="transition-colors hover:text-primary">Beranda</a>
+						</li>
+						<li>
+							<a href={resolve('/kategori')} class="transition-colors hover:text-primary">
+								Layanan
 							</a>
 						</li>
 						<li>
 							<a href="{resolve('/')}#carakerja" class="transition-colors hover:text-primary">
-								Alur Cara Kerja
+								Cara Kerja
 							</a>
 						</li>
 						<li>
-							<a href="{resolve('/')}#keunggulan" class="transition-colors hover:text-primary">
-								Keunggulan & Tarif
+							<a href="{resolve('/')}#area" class="transition-colors hover:text-primary">
+								Area Layanan
 							</a>
 						</li>
 						<li>
-							<a href={resolve('/blog')} class="transition-colors hover:text-primary">
-								Blog &amp; Kabar
+							<a href={resolve('/blog')} class="transition-colors hover:text-primary">Blog</a>
+						</li>
+					</ul>
+				</div>
+
+				<!-- Service Categories -->
+				<div class="space-y-2.5 lg:col-span-2">
+					<p class="font-bold text-foreground">Kategori Layanan</p>
+					<ul class="space-y-1.5">
+						<li>
+							<a
+								href={resolve('/kategori/[slug]', { slug: 'dititipin' })}
+								class="transition-colors hover:text-primary"
+							>
+								Dititipin
+							</a>
+						</li>
+						<li>
+							<a
+								href={resolve('/kategori/[slug]', { slug: 'dianterin' })}
+								class="transition-colors hover:text-primary"
+							>
+								Dianterin
+							</a>
+						</li>
+						<li>
+							<a
+								href={resolve('/kategori/[slug]', { slug: 'dibantuin' })}
+								class="transition-colors hover:text-primary"
+							>
+								Dibantuin
+							</a>
+						</li>
+						<li>
+							<a
+								href={resolve('/kategori/[slug]', { slug: 'diobatin' })}
+								class="transition-colors hover:text-primary"
+							>
+								Diobatin
 							</a>
 						</li>
 					</ul>
 				</div>
 
-				<div class="col-span-3 space-y-2">
-					<p class="font-bold text-foreground">Wilayah Operasional</p>
-					<p class="text-xs leading-relaxed text-muted-foreground">
-						Kecamatan Gatak, Gawok, Trangsan, Mayang, Kartasura, Baki, dan sekitarnya (Sukoharjo /
-						Solo Raya).
+				<!-- Operational Coverage & Contact -->
+				<div class="space-y-2.5 lg:col-span-4">
+					<p class="font-bold text-foreground">Area Operasional &amp; Kontak</p>
+					<p class="leading-relaxed text-muted-foreground">
+						Gatak, Gawok, Trangsan, Mayang, Kartasura, Baki, dan area Solo Raya yang terjangkau.
 					</p>
+					{#if data?.supportPhone}
+						<p class="pt-1 font-medium text-foreground tabular-nums">
+							Dukungan Pelanggan: {data.supportPhone}
+						</p>
+					{/if}
 				</div>
 			</div>
 
 			<div
-				class="flex flex-col items-center justify-between gap-4 border-t border-border/50 pt-6 text-xs sm:flex-row"
+				class="flex flex-col items-start justify-between gap-3 border-t border-border/60 pt-6 text-xs sm:flex-row sm:items-center"
 			>
-				<p>
-					&copy; {new Date().getFullYear()} Titipin Indonesia.
-				</p>
+				<p>&copy; {new Date().getFullYear()} Titipin Indonesia.</p>
 				<div class="flex flex-wrap items-center gap-4">
 					{#if data?.publishedPages && data.publishedPages.length > 0}
 						{#each data.publishedPages as pg (pg.slug)}
@@ -293,11 +340,11 @@
 							</a>
 						{/each}
 					{:else}
-						<a href="{resolve('/')}#keunggulan" class="transition-colors hover:text-foreground">
-							Ketentuan
+						<a href="{resolve('/')}#faq" class="transition-colors hover:text-foreground">
+							Ketentuan Layanan
 						</a>
 						<a href="{resolve('/')}#keunggulan" class="transition-colors hover:text-foreground">
-							Privasi
+							Privasi &amp; Transparansi
 						</a>
 					{/if}
 				</div>
