@@ -42,3 +42,17 @@ export const ORDER_STATUS_LABELS: Record<OrderStatus, { label: string; badgeClas
 export function formatCleanAddress(addressText: string): string {
 	return addressText.replace(/^[^-()]+?\(\+?[0-9\s-]{6,}\)\s*-\s*/i, '').trim();
 }
+
+/**
+ * Normalize Indonesian phone number (08... / +62...) into a wa.me URL.
+ */
+export function formatWhatsAppUrl(phone: string, text?: string): string {
+	const digits = phone.replace(/[^0-9]/g, '');
+	const normalized = digits.startsWith('0')
+		? `62${digits.slice(1)}`
+		: digits.startsWith('62')
+			? digits
+			: `62${digits}`;
+	const base = `https://wa.me/${normalized}`;
+	return text ? `${base}?text=${encodeURIComponent(text)}` : base;
+}

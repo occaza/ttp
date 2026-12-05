@@ -128,6 +128,12 @@ export const actions: Actions = {
 			return fail(403, { chatError: 'Akses ditolak.' });
 		}
 
+		if (['completed', 'cancelled', 'rejected'].includes(order.status)) {
+			return fail(400, {
+				chatError: 'Chat ditutup karena pesanan sudah selesai atau dihentikan.'
+			});
+		}
+
 		const formData = await request.formData();
 		const rawMsg = formData.get('message');
 		const messageText = typeof rawMsg === 'string' ? rawMsg : '';

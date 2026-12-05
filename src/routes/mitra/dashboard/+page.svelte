@@ -21,7 +21,11 @@
 		Trash2,
 		Wallet
 	} from 'lucide-svelte';
-	import { ORDER_STATUS_LABELS, formatCleanAddress } from '#lib/constants/order.js';
+	import {
+		ORDER_STATUS_LABELS,
+		formatCleanAddress,
+		formatWhatsAppUrl
+	} from '#lib/constants/order.js';
 	import { PAYMENT_STATUS_LABELS } from '#lib/constants/payment.js';
 	import type { ProviderService } from '#lib/types/database.types.js';
 
@@ -415,8 +419,14 @@
 											</span>
 											<p class="mt-0.5 text-xs font-bold text-foreground">
 												{order.recipient_name} &middot;
+												<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
 												<a
-													href="tel:{order.recipient_phone}"
+													href={formatWhatsAppUrl(
+														order.recipient_phone,
+														`Halo ${order.recipient_name}, mengenai pesanan ${order.order_number} di Titipin.`
+													)}
+													target="_blank"
+													rel="external noopener noreferrer"
 													class="text-primary tabular-nums hover:underline"
 												>
 													{order.recipient_phone}

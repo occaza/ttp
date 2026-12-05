@@ -3,7 +3,11 @@
 	import { resolve } from '$app/paths';
 	import { enhance } from '$app/forms';
 	import { toast } from 'svelte-sonner';
-	import { ORDER_STATUS_LABELS, formatCleanAddress } from '#lib/constants/order.js';
+	import {
+		ORDER_STATUS_LABELS,
+		formatCleanAddress,
+		formatWhatsAppUrl
+	} from '#lib/constants/order.js';
 	import { PAYMENT_METHOD_LABELS, PAYMENT_STATUS_LABELS } from '#lib/constants/payment.js';
 	import type { PricingSnapshot } from '#lib/server/pricing.js';
 	import type { PaymentMethod } from '#lib/types/database.types.js';
@@ -240,8 +244,14 @@
 			</p>
 			<div class="flex flex-wrap items-center gap-x-3 gap-y-1 pt-0.5 text-xs">
 				<span class="font-medium text-foreground">{o.recipient_name}</span>
+				<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
 				<a
-					href="tel:{o.recipient_phone}"
+					href={formatWhatsAppUrl(
+						o.recipient_phone,
+						`Halo ${o.recipient_name}, mengenai pesanan ${o.order_number} di Titipin.`
+					)}
+					target="_blank"
+					rel="external noopener noreferrer"
 					class="inline-flex items-center gap-1 font-semibold text-primary tabular-nums hover:underline"
 				>
 					<Phone class="size-3.5" />
@@ -390,36 +400,44 @@
 			</p>
 		{/if}
 
-		<form
-			method="POST"
-			action="?/sendMessage"
-			use:enhance={() => {
-				sendingChat = true;
-				return async ({ update }) => {
-					sendingChat = false;
-					chatInput = '';
-					await update();
-				};
-			}}
-			class="flex gap-2 border-t border-border/60 pt-3"
-		>
-			<Input
-				name="message"
-				type="text"
-				bind:value={chatInput}
-				placeholder={isRunnerView ? 'Kabar untuk pemesan...' : 'Tulis pesan untuk kurir...'}
-				required
-				class="h-10 flex-1 text-base sm:h-9 sm:text-xs"
-			/>
-			<Button
-				type="submit"
-				disabled={sendingChat}
-				class="h-10 gap-1.5 px-4 text-xs font-bold sm:h-9"
+		{#if ['completed', 'cancelled', 'rejected'].includes(o.status)}
+			<p class="border-t border-border/60 pt-3 text-center text-xs text-muted-foreground">
+				{o.status === 'completed'
+					? 'Chat ditutup karena pesanan sudah selesai.'
+					: 'Chat ditutup karena pesanan telah dihentikan.'}
+			</p>
+		{:else}
+			<form
+				method="POST"
+				action="?/sendMessage"
+				use:enhance={() => {
+					sendingChat = true;
+					return async ({ update }) => {
+						sendingChat = false;
+						chatInput = '';
+						await update();
+					};
+				}}
+				class="flex gap-2 border-t border-border/60 pt-3"
 			>
-				<Send class="size-3.5" />
-				<span>{sendingChat ? 'Mengirim...' : 'Kirim'}</span>
-			</Button>
-		</form>
+				<Input
+					name="message"
+					type="text"
+					bind:value={chatInput}
+					placeholder={isRunnerView ? 'Kabar untuk pemesan...' : 'Tulis pesan untuk kurir...'}
+					required
+					class="h-10 flex-1 text-base sm:h-9 sm:text-xs"
+				/>
+				<Button
+					type="submit"
+					disabled={sendingChat}
+					class="h-10 gap-1.5 px-4 text-xs font-bold sm:h-9"
+				>
+					<Send class="size-3.5" />
+					<span>{sendingChat ? 'Mengirim...' : 'Kirim'}</span>
+				</Button>
+			</form>
+		{/if}
 	</section>
 {/snippet}
 

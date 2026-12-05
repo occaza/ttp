@@ -19,7 +19,11 @@
 		ProviderService,
 		ServiceCategory
 	} from '#lib/types/database.types.js';
-	import { ORDER_STATUS_LABELS, formatCleanAddress } from '#lib/constants/order.js';
+	import {
+		ORDER_STATUS_LABELS,
+		formatCleanAddress,
+		formatWhatsAppUrl
+	} from '#lib/constants/order.js';
 	import { PAYMENT_METHOD_LABELS, PAYMENT_STATUS_LABELS } from '#lib/constants/payment.js';
 	import { formatUserUid } from '#lib/utils/uid.js';
 	import { renderCmsContentToHtml } from '#lib/utils/markdown.js';
@@ -813,8 +817,14 @@
 											</span>
 											<p class="mt-0.5 text-xs font-bold text-foreground">
 												{ord.recipient_name} &middot;
+												<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
 												<a
-													href="tel:{ord.recipient_phone}"
+													href={formatWhatsAppUrl(
+														ord.recipient_phone,
+														`Halo ${ord.recipient_name}, mengenai pesanan ${ord.order_number} di Titipin.`
+													)}
+													target="_blank"
+													rel="external noopener noreferrer"
 													class="text-primary tabular-nums hover:underline"
 												>
 													{ord.recipient_phone}
