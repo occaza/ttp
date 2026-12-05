@@ -19,6 +19,7 @@
 	let { data }: { data: PageData } = $props();
 
 	let activeCategoryId = $state<string>('all');
+	let openFaqIndex = $state<number | null>(null);
 
 	const categoryMap = $derived(new Map(data.categories.map((c) => [c.id, c])));
 
@@ -441,21 +442,29 @@
 		</div>
 
 		<div class="divide-y divide-border/70 rounded-2xl border border-border bg-card">
-			{#each faqs as faq (faq.q)}
-				<details class="group">
-					<summary
-						class="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 text-left text-sm font-bold text-foreground transition-colors hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+			{#each faqs as faq, index (faq.q)}
+				{@const isOpen = openFaqIndex === index}
+				<div>
+					<button
+						type="button"
+						aria-expanded={isOpen}
+						onclick={() => (openFaqIndex = isOpen ? null : index)}
+						class="flex w-full items-center justify-between gap-4 px-5 py-4 text-left text-sm font-bold text-foreground transition-colors hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
 					>
 						<span>{faq.q}</span>
 						<ChevronDown
-							class="size-4 shrink-0 text-muted-foreground transition-transform duration-200 group-open:rotate-180 motion-reduce:transition-none"
+							class="size-4 shrink-0 text-muted-foreground transition-transform duration-200 motion-reduce:transition-none {isOpen
+								? 'rotate-180 text-primary'
+								: ''}"
 							aria-hidden="true"
 						/>
-					</summary>
-					<div class="px-5 pb-4 text-xs leading-relaxed text-muted-foreground sm:text-sm">
-						{faq.a}
-					</div>
-				</details>
+					</button>
+					{#if isOpen}
+						<div class="px-5 pb-4 text-xs leading-relaxed text-muted-foreground sm:text-sm">
+							{faq.a}
+						</div>
+					{/if}
+				</div>
 			{/each}
 		</div>
 	</section>
